@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Image, Text, View } from "react-native";
 import { CalloutPressEvent, MapMarker, Marker } from "react-native-maps";
 
@@ -6,12 +6,12 @@ import {
   star,
   star1,
   star1_5,
-  star1_5_geeen,
+  star1_5_green,
   star1_green,
   star_2,
   star_2_5,
-  star_2_5_geeen,
-  star_2_geeen,
+  star_2_5_green,
+  star_2_green,
   star_3,
   star_3_green,
 } from "./images";
@@ -55,31 +55,31 @@ function calculateRating(rating: number): Rating {
   }
 }
 
-function calculateRatingMatiruty(userRatingTotal: number): Maturity {
-  return userRatingTotal < 69 ? Maturity.green : Maturity.normal;
+function calculateRatingMaturity(userRatingTotal: number): Maturity {
+  return userRatingTotal < 100 ? Maturity.green : Maturity.normal;
 }
 
 function getIconImage(place: Place) {
-  const ratingMaturity = calculateRatingMatiruty(place.user_ratings_total);
+  const ratingMaturity = calculateRatingMaturity(place.user_ratings_total);
   const iconName = `${calculateRating(place.rating)}-star${ratingMaturity ? "-" + ratingMaturity : ratingMaturity}`;
 
   switch (iconName) {
     case "1-star":
       return star1;
-    case "1-star-geeen":
+    case "1-star-green":
       return star1_green;
     case "1.5-star":
       return star1_5;
-    case "1.5-star-geeen":
-      return star1_5_geeen;
+    case "1.5-star-green":
+      return star1_5_green;
     case "2-star":
       return star_2;
-    case "2-star-geeen":
-      return star_2_geeen;
+    case "2-star-green":
+      return star_2_green;
     case "2.5-star":
       return star_2_5;
-    case "2.5-star-geeen":
-      return star_2_5_geeen;
+    case "2.5-star-green":
+      return star_2_5_green;
     case "3-star":
       return star_3;
     case "3-star-green":
@@ -99,8 +99,6 @@ const isOpen = (isOpen?: boolean) => {
   return "unknown";
 };
 
-const markerRefs = new Map<string, MapMarker>();
-
 type Props = {
   places: Place[] | null;
   focusedPlaceId: string | null;
@@ -116,12 +114,22 @@ const Places = ({
   onPlacePress,
   onCalloutPress,
 }: Props) => {
+  const markerRefs = useRef<Map<string, MapMarker | null>>(new Map()).current;
+
+  const onMarkerRef = useCallback((placeId: string) => (ref: MapMarker | null) => {
+    if (ref === null) {
+      markerRefs.delete(placeId);
+    } else {
+      markerRefs.set(placeId, ref);
+    }
+  }, []);
+
   useEffect(() => {
     if (focusedPlaceId) {
       const marker = markerRefs.get(focusedPlaceId);
       marker?.showCallout();
     }
-  }, [focusedPlaceId]);
+  }, [focusedPlaceId, markerRefs]);
 
   return (
     <>
@@ -134,7 +142,7 @@ const Places = ({
           key={place.place_id}
           identifier={place.place_id}
           title={place.name}
-          ref={(ref) => markerRefs.set(place.place_id, ref)}
+          ref={onMarkerRef(place.place_id)}
           onPress={() => onPlacePress(place)}
           description={`Rating: ${place.rating || "unknown"} Open: ${isOpen(place?.opening_hours?.open_now)}`}
           onCalloutPress={onCalloutPress}
@@ -178,7 +186,7 @@ const Places = ({
           identifier="currentLocation"
           key="currentLocation"
           title="This is your current search location durum lover"
-          ref={(ref) => markerRefs.set("currentLocation", ref)}
+          ref={onMarkerRef("currentLocation")}
         />
       )}
     </>

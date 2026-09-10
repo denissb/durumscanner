@@ -45,15 +45,19 @@ export type Place = {
   }[];
 };
 
-const useFindDurmPlaces = (currentLocation: Pick<LocationObject, "latitude" | "longitude"> | null) => {
-  const [places, setPlaces] = useState<Place[]>(null);
-  const [error, setError] = useState<Error>(null);
+const useFindDurumPlaces = (currentLocation: Pick<LocationObject, "latitude" | "longitude"> | null) => {
+  const [places, setPlaces] = useState<Place[] | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const fetchPlaces = async () => {
       const { latitude, longitude } = currentLocation;
 
       try {
+        setLoading(true);
+        setError(null);
+
         if (__DEV__) {
           const mockData = await import("../mocks/default-location");
           setPlaces(mockData.default.results);
@@ -69,20 +73,36 @@ const useFindDurmPlaces = (currentLocation: Pick<LocationObject, "latitude" | "l
           })}`
         );
 
+        if (!response.ok) {
+          throw new Error(`Places API returned ${response.status}`);
+        }
+
         const newData = await response.json();
-        setPlaces(newData.results);
+
+        if (newData.status !== "OK" && newData.status !== "ZERO_RESULTS") {
+          throw new Error(`Places API error: ${newData.status} — ${newData.error_message || ""}`);
+        }
+
+        setPlaces(newData.results || []);
       } catch (err) {
-        console.error(error);
-        setError(err);
+        console.error(err);
+        setError(err instanceof Error ? err : new Error(String(err)));
+        setPlaces(null);
+      } finally {
+        setLoading(false);
       }
     };
 
     if (currentLocation) {
       fetchPlaces();
+    } else {
+      setPlaces(null);
+      setError(null);
+      setLoading(false);
     }
   }, [currentLocation?.latitude, currentLocation?.longitude]);
 
-  return { places, error };
+  return { places, error, loading };
 };
 
-export default useFindDurmPlaces;
+export default useFindDurumPlaces;

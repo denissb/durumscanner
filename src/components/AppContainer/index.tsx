@@ -15,6 +15,7 @@ import {
   XStack,
   YStack,
   Button,
+  Spinner,
   isWeb,
 } from "tamagui";
 
@@ -26,7 +27,7 @@ import useCurrentLocation, {
   DEFAULT_DELTAS,
   LocationObject,
 } from "../../hooks/useCurrentLocation";
-import useFindDurmPlaces, { Place } from "../../hooks/useFindDurumPlaces";
+import useFindDurumPlaces, { Place } from "../../hooks/useFindDurumPlaces";
 
 export default function App() {
   const [loaded] = useFonts({
@@ -43,8 +44,8 @@ export default function App() {
     }
   }, [loaded]);
 
-  const { location, setSelectedLocation } = useCurrentLocation();
-  const { places } = useFindDurmPlaces(location);
+  const { location, setSelectedLocation, errorMsg } = useCurrentLocation();
+  const { places, error: placesError, loading } = useFindDurumPlaces(location);
 
   useEffect(() => {
     if (location && mapRef.current !== null) {
@@ -57,7 +58,11 @@ export default function App() {
   }, []);
 
   const onOpenInMapsPress = useCallback(() => {
-    const place = places.find((place) => place.place_id === focusedPlaceId);
+    const place = places?.find((place) => place.place_id === focusedPlaceId);
+
+    if (!place) {
+      return;
+    }
 
     showLocation({
       latitude: place.geometry.location.lat,
@@ -72,6 +77,10 @@ export default function App() {
   }, []);
 
   const findClosest = useCallback(() => {
+    if (!location || !places?.length) {
+      return;
+    }
+
     const nearest = findNearest(
       location,
       places.map((place) => ({
@@ -81,31 +90,37 @@ export default function App() {
       })),
     );
 
+    if (!nearest) {
+      return;
+    }
+
     // @ts-ignore
     setFocusedPlaceId(nearest.placeId);
 
-    mapRef.current.animateToRegion({
+    mapRef.current?.animateToRegion({
       ...nearest,
       ...DEFAULT_DELTAS,
     });
   }, [places, location, mapRef]);
 
   const findBest = useCallback(() => {
-    const best = places.sort((a, b) => {
-      if (!b.rating) {
-        return -1;
-      }
-      if (a.rating > b.rating) {
-        return -1;
-      }
-      if (a.rating < b.rating) {
-        return 1;
-      }
+    if (!places?.length) {
+      return;
+    }
 
-      return 0;
-    })[0];
+    const sorted = [...places].sort((a, b) => {
+      const ratingA = a.rating ?? 0;
+      const ratingB = b.rating ?? 0;
+      return ratingB - ratingA;
+    });
 
-    mapRef.current.animateToRegion({
+    const best = sorted[0];
+
+    if (!best) {
+      return;
+    }
+
+    mapRef.current?.animateToRegion({
       latitude: best.geometry.location.lat,
       longitude: best.geometry.location.lng,
       ...DEFAULT_DELTAS,
@@ -174,6 +189,44 @@ export default function App() {
             )}
           </>
         </Map>
+
+        {/* Loading overlay */}
+        {loading && (
+          <YStack
+            style={styles.overlay}
+            alignItems="center"
+            justifyContent="center"
+          >
+            <Spinner size="large" color="$blue10" />
+            <H4 style={{ marginTop: 8 }}>Searching for durum... 🥙</H4>
+          </YStack>
+        )}
+
+        {/* Location permission error */}
+        {errorMsg && !loading && (
+          <YStack
+            style={styles.overlay}
+            alignItems="center"
+            justifyContent="center"
+            padding={20}
+          >
+            <H4 style={{ color: "red", textAlign: "center" }}>{errorMsg}</H4>
+          </YStack>
+        )}
+
+        {/* Places API error */}
+        {placesError && !loading && !errorMsg && (
+          <YStack
+            style={styles.overlay}
+            alignItems="center"
+            justifyContent="center"
+            padding={20}
+          >
+            <H4 style={{ color: "red", textAlign: "center" }}>
+              {placesError.message}
+            </H4>
+          </YStack>
+        )}
         {places && places.length > 0 && (
           <XStack
             style={styles.controls}
@@ -227,5 +280,16 @@ const styles = StyleSheet.create({
   },
   button: {
     margin: 8,
+  },
+  overlay: {
+    position: "absolute",
+    alignSelf: "center",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(255,255,255,0.85)",
+    elevation: 20,
+    zIndex: 20,
   },
 });

@@ -10,7 +10,7 @@ import {
 } from "../../hooks/useCurrentLocation";
 
 type Props = {
-  onLocationSelected: (slectedLocation: LocationObject) => void;
+  onLocationSelected: (selectedLocation: LocationObject) => void;
 };
 
 function ListItems({
