@@ -1,6 +1,6 @@
 import { GoogleMap, useJsApiLoader } from "@react-google-maps/api";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, MapPin, Navigation, TriangleAlert } from "lucide-react";
+import { ChevronDown, ChevronUp, Navigation, TriangleAlert } from "lucide-react";
 import {
   Button,
   H4,
@@ -279,16 +279,17 @@ export default function App() {
         elevation={10}
         style={{ zIndex: 10 }}
       >
-        <XStack alignItems="center" gap="$2">
+        <XStack alignItems="center" gap="$4">
           <XStack alignItems="center" gap="$1.5" aria-label="DurumScanner">
-            <MapPin size={20} stroke={theme.blue10.val} fill={theme.blue10.val} />
+            <Text fontSize={20} role="img" aria-label="durum wrap">
+              🌯
+            </Text>
             {!media.xs && (
               <Text fontSize={17} fontWeight={800} color="$color" letterSpacing={-0.2}>
                 DurumScanner
               </Text>
             )}
           </XStack>
-          <XStack flex={1} />
           <LocationInput
             onLocationSelected={onLocationSelected}
             onUseMyLocation={onUseMyLocation}

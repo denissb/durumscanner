@@ -169,7 +169,7 @@ export default function LocationInput({
     inputValue.length >= 3 && (loading || results.length > 0 || hasSearched);
 
   return (
-    <YStack position="relative" paddingTop={4} zIndex={10}>
+    <YStack flex={1} maxWidth={560} position="relative" paddingTop={4} zIndex={10}>
       {/* Search input row */}
       <XStack alignItems="center" position="relative">
         <XStack position="absolute" left={12} zIndex={1} pointerEvents="none">
