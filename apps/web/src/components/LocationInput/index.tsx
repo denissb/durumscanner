@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Search, X } from "lucide-react";
+import { LocateFixed, Search, X } from "lucide-react";
 import {
   Button,
   Input,
@@ -29,9 +29,16 @@ type AutocompletePlace = {
 
 type Props = {
   onLocationSelected: (selectedLocation: LocationObject | null) => void;
+  /** "Use my location" — not exposed when browser geolocation is unavailable. */
+  onUseMyLocation?: () => void;
+  /** When set, the input is cleared whenever this value changes. */
+  resetKey?: string | number;
 };
 
-export default function LocationInput({ onLocationSelected }: Props) {
+export default function LocationInput({
+  onLocationSelected,
+  onUseMyLocation,
+}: Props) {
   const theme = useTheme();
   const [inputValue, setInputValue] = useState("");
   const [results, setResults] = useState<AutocompletePlace[]>([]);
@@ -55,13 +62,7 @@ export default function LocationInput({ onLocationSelected }: Props) {
       clearTimeout(debounceRef.current);
     }
 
-    if (!text) {
-      setResults([]);
-      setLoading(false);
-      return;
-    }
-
-    if (text.length < 3) {
+    if (!text || text.length < 3) {
       setResults([]);
       setLoading(false);
       return;
@@ -109,6 +110,15 @@ export default function LocationInput({ onLocationSelected }: Props) {
     onLocationSelected(null);
   }, [onLocationSelected]);
 
+  const onInputKeyDown = useCallback(
+    (e: { nativeEvent: { key?: string } }) => {
+      if (e.nativeEvent.key === "Escape" && inputValue.length > 0) {
+        clearInput();
+      }
+    },
+    [clearInput, inputValue],
+  );
+
   const onPlaceSelected = useCallback(
     async (placeId: string) => {
       setResults([]);
@@ -146,6 +156,15 @@ export default function LocationInput({ onLocationSelected }: Props) {
     [onLocationSelected],
   );
 
+  const onSubmitEditing = useCallback(() => {
+    // Enter selects the first suggestion — matches native search-bar UX.
+    if (results.length > 0) {
+      onPlaceSelected(results[0].placeId);
+    }
+  }, [results, onPlaceSelected]);
+
+  const isEmpty = inputValue.length === 0;
+  const showLocateButton = isEmpty && onUseMyLocation !== undefined;
   const showDropdown =
     inputValue.length >= 3 && (loading || results.length > 0 || hasSearched);
 
@@ -161,29 +180,62 @@ export default function LocationInput({ onLocationSelected }: Props) {
           flex={1}
           height={44}
           paddingLeft={40}
-          paddingRight={inputValue.length > 0 || loading ? 40 : 16}
+          paddingRight={40}
           borderWidth={2}
           borderRadius="$4"
           placeholder="Search location..."
           placeholderTextColor="$color10"
           autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
           returnKeyType="search"
+          aria-label="Search for a location"
           value={inputValue}
           onChangeText={onChangeText}
+          onKeyDown={onInputKeyDown}
+          onSubmitEditing={onSubmitEditing}
+          focusStyle={{ borderColor: "$blue10" }}
         />
 
-        {inputValue.length > 0 && (
+        {loading ? (
           <Button
             position="absolute"
-            right={4}
+            right={6}
+            size="$2"
+            circular
+            chromeless
+            onPress={() => {}}
+            pointerEvents="none"
+            aria-label="Searching"
+          >
+            <Spinner size="small" color="$blue10" />
+          </Button>
+        ) : !isEmpty ? (
+          <Button
+            position="absolute"
+            right={6}
             size="$2"
             circular
             chromeless
             onPress={clearInput}
+            aria-label="Clear search"
           >
             <X size={16} stroke={theme.color10.val} />
           </Button>
-        )}
+        ) : showLocateButton ? (
+          <Button
+            position="absolute"
+            right={6}
+            size="$2"
+            circular
+            chromeless
+            onPress={onUseMyLocation}
+            aria-label="Use my current location"
+            pressStyle={{ backgroundColor: "$backgroundPress" }}
+          >
+            <LocateFixed size={18} stroke={theme.color10.val} />
+          </Button>
+        ) : null}
       </XStack>
 
       {/* Autocomplete dropdown */}
@@ -209,6 +261,8 @@ export default function LocationInput({ onLocationSelected }: Props) {
                 <YGroup.Item key={place.placeId}>
                   <ListItem
                     pressStyle={{ backgroundColor: "$backgroundPress" }}
+                    hoverStyle={{ backgroundColor: "$backgroundPress" }}
+                    focusStyle={{ backgroundColor: "$backgroundPress" }}
                     onPress={() => onPlaceSelected(place.placeId)}
                     size="$2"
                     paddingVertical="$3"
@@ -230,7 +284,13 @@ export default function LocationInput({ onLocationSelected }: Props) {
             <YStack alignItems="center" justifyContent="center" padding="$4">
               <Spinner size="small" color="$color10" />
             </YStack>
-          ) : null}
+          ) : (
+            <YStack alignItems="center" padding="$3">
+              <Text fontSize={14} color="$color10" textAlign="center">
+                No places found for “{inputValue}”
+              </Text>
+            </YStack>
+          )}
         </YStack>
       )}
     </YStack>

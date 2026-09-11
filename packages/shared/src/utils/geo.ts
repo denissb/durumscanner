@@ -4,6 +4,20 @@ import type { Place } from "../types/place";
 import type { Coordinates } from "../types/location";
 
 /**
+ * Straight-line (haversine) distance in meters between a location and a place.
+ * Used by the results list/detail card to show how far away each spot is.
+ */
+export function getDistanceTo(
+  place: Pick<Place, "geometry">,
+  location: Coordinates,
+): number {
+  return getDistance(location, {
+    latitude: place.geometry.location.lat,
+    longitude: place.geometry.location.lng,
+  });
+}
+
+/**
  * Pure helper: the place closest (haversine distance via geolib) to a
  * location, or null when there are no places.
  */
@@ -19,10 +33,7 @@ export function findClosest(
   let minDistance = Infinity;
 
   for (const place of places) {
-    const distance = getDistance(location, {
-      latitude: place.geometry.location.lat,
-      longitude: place.geometry.location.lng,
-    });
+    const distance = getDistanceTo(place, location);
 
     if (distance < minDistance) {
       minDistance = distance;

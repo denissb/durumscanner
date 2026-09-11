@@ -12,6 +12,13 @@ const useCurrentLocation = () => {
   const [selectedLocation, setSelectedLocation] =
     useState<LocationObject | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // Incrementing nonce: lets the UI re-trigger a geolocation attempt
+  // (e.g. the "Use my location" button after a permission denial).
+  const [attempt, setAttempt] = useState(0);
+
+  const refresh = useCallback(() => {
+    setAttempt((current) => current + 1);
+  }, []);
 
   const applyCoords = useCallback((coords: GeolocationCoordinates) => {
     setLocation({
@@ -24,6 +31,7 @@ const useCurrentLocation = () => {
       speed: coords.speed ?? null,
       ...DEFAULT_DELTAS,
     });
+    setErrorMsg(null);
   }, []);
 
   useEffect(() => {
@@ -70,9 +78,9 @@ const useCurrentLocation = () => {
     return () => {
       navigator.geolocation.clearWatch(watchId);
     };
-  }, [selectedLocation, applyCoords]);
+  }, [selectedLocation, applyCoords, attempt]);
 
-  return { location, setSelectedLocation, errorMsg };
+  return { location, setSelectedLocation, errorMsg, refresh };
 };
 
 export default useCurrentLocation;

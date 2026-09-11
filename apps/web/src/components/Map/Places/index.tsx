@@ -1,10 +1,8 @@
-import { InfoWindow, Marker } from "@react-google-maps/api";
+import { Marker } from "@react-google-maps/api";
 import { useCallback } from "react";
 
 import {
-  getGoogleMapsUrl,
   getRatingIconName,
-  isOpen,
   type LocationObject,
   type Place,
 } from "@durum/shared";
@@ -17,41 +15,59 @@ function getIconUrl(place: Place): string {
 type Props = {
   places: Place[] | null;
   focusedPlace: Place | null;
+  /** Place currently hovered in the results list (or on the map). */
+  hoveredPlaceId: string | null;
   currentLocation: LocationObject | null;
   onPlacePress: (place: Place) => void;
-  onCloseInfoWindow: () => void;
+  onPlaceHover: (placeId: string | null) => void;
 };
+
+const DEFAULT_SCALE = 54;
+const EMPHASIZED_SCALE = 66;
 
 const Places = ({
   places,
   focusedPlace,
+  hoveredPlaceId,
   currentLocation,
   onPlacePress,
-  onCloseInfoWindow,
+  onPlaceHover,
 }: Props) => {
   const markerIcon = useCallback(
-    (place: Place) => ({
-      url: getIconUrl(place),
-      scaledSize: new window.google.maps.Size(54, 54),
-      anchor: new window.google.maps.Point(27, 27),
-    }),
+    (place: Place, emphasized: boolean) => {
+      const scale = emphasized ? EMPHASIZED_SCALE : DEFAULT_SCALE;
+      return {
+        url: getIconUrl(place),
+        scaledSize: new window.google.maps.Size(scale, scale),
+        anchor: new window.google.maps.Point(scale / 2, scale / 2),
+      };
+    },
     [],
   );
 
   return (
     <>
-      {places?.map((place) => (
-        <Marker
-          key={place.place_id}
-          position={{
-            lat: place.geometry.location.lat,
-            lng: place.geometry.location.lng,
-          }}
-          title={place.name}
-          icon={markerIcon(place)}
-          onClick={() => onPlacePress(place)}
-        />
-      ))}
+      {places?.map((place) => {
+        const isFocused = focusedPlace?.place_id === place.place_id;
+        const isHovered = hoveredPlaceId === place.place_id;
+        const emphasized = isFocused || isHovered;
+
+        return (
+          <Marker
+            key={place.place_id}
+            position={{
+              lat: place.geometry.location.lat,
+              lng: place.geometry.location.lng,
+            }}
+            title={place.name}
+            icon={markerIcon(place, emphasized)}
+            zIndex={emphasized ? 30 : 10}
+            onClick={() => onPlacePress(place)}
+            onMouseOver={() => onPlaceHover(place.place_id)}
+            onMouseOut={() => onPlaceHover(null)}
+          />
+        );
+      })}
 
       {currentLocation && (
         <Marker
@@ -61,36 +77,8 @@ const Places = ({
             lng: currentLocation.longitude,
           }}
           title="This is your current search location durum lover"
+          zIndex={5}
         />
-      )}
-
-      {focusedPlace && (
-        <InfoWindow
-          position={{
-            lat: focusedPlace.geometry.location.lat,
-            lng: focusedPlace.geometry.location.lng,
-          }}
-          onCloseClick={onCloseInfoWindow}
-        >
-          <div style={{ padding: 4, maxWidth: 240, color: "#111" }}>
-            <strong>{focusedPlace.name}</strong>
-            <div style={{ fontSize: 13, marginTop: 4 }}>
-              Rating: {focusedPlace.rating ?? "unknown"} ·{" "}
-              {focusedPlace.user_ratings_total ?? 0} reviews
-            </div>
-            <div style={{ fontSize: 13 }}>
-              Open: {isOpen(focusedPlace.opening_hours?.open_now)}
-            </div>
-            <a
-              href={getGoogleMapsUrl(focusedPlace)}
-              target="_blank"
-              rel="noreferrer"
-              style={{ fontSize: 13, display: "block", marginTop: 4 }}
-            >
-              Open in Google Maps 🗺
-            </a>
-          </div>
-        </InfoWindow>
       )}
     </>
   );
