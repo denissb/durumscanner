@@ -34,6 +34,13 @@ export function findClosest(
 }
 
 /**
+ * Deep link to open a place in the Google Maps app / website.
+ */
+export function getGoogleMapsUrl(place: Pick<Place, "geometry">): string {
+  return `https://www.google.com/maps/search/?api=1&query=${place.geometry.location.lat},${place.geometry.location.lng}`;
+}
+
+/**
  * Pure helper: the highest rated place (missing ratings treated as 0),
  * or null when there are no places.
  */
