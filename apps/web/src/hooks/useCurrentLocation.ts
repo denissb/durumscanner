@@ -32,7 +32,7 @@ const useCurrentLocation = () => {
       return;
     }
 
-    if (__DEV__) {
+    if (import.meta.env.DEV) {
       setLocation({
         latitude: 37.4087456,
         longitude: -122.0232455,

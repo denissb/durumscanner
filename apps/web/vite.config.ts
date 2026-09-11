@@ -6,8 +6,4 @@ export default defineConfig({
   server: {
     port: 5173,
   },
-  define: {
-    // Expose a __DEV__-style flag for parity with the React Native app.
-    __DEV__: JSON.stringify(process.env.NODE_ENV !== "production"),
-  },
 });
