@@ -828,9 +828,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@durum/api@workspace:apps/api"
   dependencies:
+    "@types/better-sqlite3": ^9.6.0
     "@types/cors": ^2.8.17
     "@types/express": ^4.17.21
     "@types/node": ^20.14.0
+    better-sqlite3: ^13.0.3
     cors: ^2.8.5
     dotenv: ^16.4.5
     express: ^4.19.2
@@ -4284,6 +4286,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/better-sqlite3@npm:^9.6.0":
+  version: 9.6.0
+  resolution: "@types/better-sqlite3@npm:9.6.0"
+  dependencies:
+    "@types/node": "*"
+  checksum: a5ab061b2c5269430b47ee62af1b6b9425fb75f3f8ee3d7ca41feae227ce9114fc5402b3bae51e4ce9003bb8df5dc1a60a4958aed077c0a2a0722f86bf8fcd71
+  languageName: node
+  linkType: hard
+
 "@types/body-parser@npm:*":
   version: 1.19.6
   resolution: "@types/body-parser@npm:1.19.6"
@@ -5211,6 +5222,16 @@ __metadata:
   bin:
     baseline-browser-mapping: dist/cli.cjs
   checksum: fcea838ca33592b1f60cf936a95006f9ff8da7a7fb13218f46b32d7b39669907aad06adf4b52d9a83e5daa56558a7004c14af138c0542bdeda1b68fff2085bb2
+  languageName: node
+  linkType: hard
+
+"better-sqlite3@npm:^13.0.3":
+  version: 13.0.3
+  resolution: "better-sqlite3@npm:13.0.3"
+  dependencies:
+    node-addon-api: ^8.0.0
+    node-gyp: latest
+  checksum: 1c43a2c815c5ee5853be5971c1f0c37dbbe54aeb5566365351f196ce41aa0758162dddfed8d780a1ac82e4f4455944a918e50d0540b50aec59cc4df30e8275a0
   languageName: node
   linkType: hard
 
@@ -9484,6 +9505,15 @@ __metadata:
   dependencies:
     content-type: ^2.1.0
   checksum: 5c779870e2c6c863eed97c136328ee54bbd179bc79c1474415354c11ec343652b3239805fc7d07dec320ee6fa138dd28b864c2a5b9853c350a56622d30a169d5
+  languageName: node
+  linkType: hard
+
+"node-addon-api@npm:^8.0.0":
+  version: 8.9.2
+  resolution: "node-addon-api@npm:8.9.2"
+  dependencies:
+    node-gyp: latest
+  checksum: 820b3099b7d27c555fd9d98c986feab52d7eaf2e4dac1bce927857368baa0f2a3f31db5bd5112acd45222fd33a453b3baf8bf78771a0643a4b712e09a33f0fdf
   languageName: node
   linkType: hard
 

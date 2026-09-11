@@ -1,5 +1,14 @@
 import { Router } from 'express';
 import { config } from '../config';
+import {
+  getCachedNearby,
+  setCachedNearby,
+  getCachedPlaceDetails,
+  setCachedPlaceDetails,
+} from '../services/placesCache';
+import { searchOsmNearby } from '../services/osmClient';
+import { mapOsmElementToPlace, type NearbyPlace } from '../services/placeMapper';
+import { mergePlaces } from '../services/placeMerger';
 
 const router = Router();
 const GOOGLE_PLACES_BASE = 'https://maps.googleapis.com/maps/api/place';
@@ -15,18 +24,71 @@ router.get('/nearby', async (req, res, next) => {
       return;
     }
 
-    const params = new URLSearchParams({
-      location: `${lat},${lng}`,
-      key: config.googleMapsApiKey,
-      keyword: SPICY_KEYWORDS,
-      radius: String(radius),
-      type: 'restaurant',
-    });
+    const latNum = parseFloat(String(lat));
+    const lngNum = parseFloat(String(lng));
+    const radiusNum = parseInt(String(radius), 10);
 
-    const response = await fetch(`${GOOGLE_PLACES_BASE}/nearbysearch/json?${params}`);
-    const data = await response.json();
+    if (Number.isNaN(latNum) || Number.isNaN(lngNum)) {
+      res.status(400).json({ error: 'lat and lng must be valid numbers' });
+      return;
+    }
 
-    res.json(data);
+    // 1. Try cache
+    const cached = getCachedNearby(latNum, lngNum, radiusNum, SPICY_KEYWORDS);
+    if (cached) {
+      res.setHeader('x-cache-status', 'HIT');
+      res.json(cached);
+      return;
+    }
+
+    // 2. Query OSM first
+    const osmElements = await searchOsmNearby(latNum, lngNum, radiusNum);
+    const osmPlaces = osmElements
+      .map(mapOsmElementToPlace)
+      .filter((p): p is NonNullable<typeof p> => p !== null);
+
+    let results = osmPlaces;
+    let googleApiCalled = false;
+
+    // 3. If OSM coverage is thin, fall back to Google Places
+    if (osmPlaces.length < 5) {
+      const params = new URLSearchParams({
+        location: `${latNum},${lngNum}`,
+        key: config.googleMapsApiKey,
+        keyword: SPICY_KEYWORDS,
+        radius: String(radiusNum),
+        type: 'restaurant',
+      });
+
+      const response = await fetch(`${GOOGLE_PLACES_BASE}/nearbysearch/json?${params}`);
+      const data = (await response.json()) as {
+        results?: unknown[];
+        status: string;
+        html_attributions?: string[];
+        next_page_token?: string;
+      };
+
+      googleApiCalled = true;
+
+      const googlePlaces = (data.results ?? []) as NearbyPlace[];
+
+      results = mergePlaces(osmPlaces, googlePlaces);
+    }
+
+    const payload = {
+      status: 'OK',
+      results,
+      html_attributions: googleApiCalled
+        ? ['<a href="https://maps.google.com">Google Maps</a>']
+        : ['OpenStreetMap contributors'],
+    };
+
+    // 4. Cache the merged result (same key shape as before)
+    setCachedNearby(latNum, lngNum, radiusNum, SPICY_KEYWORDS, payload);
+
+    res.setHeader('x-cache-status', 'MISS');
+    res.setHeader('x-source', googleApiCalled ? 'hybrid' : 'osm');
+    res.json(payload);
   } catch (err) {
     next(err);
   }
@@ -64,6 +126,30 @@ router.get('/details', async (req, res, next) => {
       return;
     }
 
+    // OSM places have no Google details; short-circuit
+    if (placeId.startsWith('osm:')) {
+      res.json({
+        status: 'OK',
+        result: {
+          place_id: placeId,
+          name: 'OpenStreetMap place',
+          // Minimal fields so the client doesn't crash
+          geometry: { location: { lat: 0, lng: 0 } },
+        },
+        html_attributions: ['OpenStreetMap contributors'],
+      });
+      return;
+    }
+
+    // 1. Try cache
+    const cached = getCachedPlaceDetails(placeId);
+    if (cached) {
+      res.setHeader('x-cache-status', 'HIT');
+      res.json(cached);
+      return;
+    }
+
+    // 2. Fetch from Google
     const params = new URLSearchParams({
       place_id: placeId,
       key: config.googleMapsApiKey,
@@ -72,6 +158,10 @@ router.get('/details', async (req, res, next) => {
     const response = await fetch(`${GOOGLE_PLACES_BASE}/details/json?${params}`);
     const data = await response.json();
 
+    // 3. Store in cache
+    setCachedPlaceDetails(placeId, data);
+
+    res.setHeader('x-cache-status', 'MISS');
     res.json(data);
   } catch (err) {
     next(err);
