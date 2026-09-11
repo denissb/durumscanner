@@ -20,8 +20,8 @@ import {
 } from "@durum/shared";
 
 import LocationInput from "./components/LocationInput";
-import PlaceCard from "./components/PlaceCard";
 import Places from "./components/Map/Places";
+import PlaceTooltip from "./components/Map/PlaceTooltip";
 import ResultsPanel, { type SortMode } from "./components/ResultsPanel";
 import { googleWebMapsApiKey } from "./const";
 import useCurrentLocation from "./hooks/useCurrentLocation";
@@ -30,13 +30,56 @@ import useFindDurumPlaces from "./hooks/useFindDurumPlaces";
 const mapContainerStyle = { width: "100%", height: "100%" };
 const SIDEBAR_WIDTH = 380;
 
+type LatLng = { lat: number; lng: number };
+type Size = { width: number; height: number };
+
+/**
+ * Projects a lat/lng into the map container's pixel space — used to anchor the
+ * info card above a place's marker. Maps the visible `LatLngBounds` linearly
+ * onto the measured container rect: longitude is linear in mercator, and over a
+ * typical nearby-places viewport latitude is linear within a fraction of a
+ * pixel, so this is accurate enough for a clamped tooltip and avoids depending
+ * on version-specific projection methods (notably absent from maps-api-v3).
+ */
+function projectPlaceToContainer(
+  map: google.maps.Map,
+  latLng: LatLng,
+  containerSize: Size,
+): { x: number; y: number } | null {
+  if (containerSize.width <= 0 || containerSize.height <= 0) {
+    return null;
+  }
+  const bounds = map.getBounds();
+  if (!bounds) {
+    return null;
+  }
+  const sw = bounds.getSouthWest();
+  const ne = bounds.getNorthEast();
+  let lngSpan = ne.lng() - sw.lng();
+  if (lngSpan < 0) {
+    // Viewport crosses the antimeridian.
+    lngSpan += 360;
+  }
+  const latSpan = Math.max(ne.lat() - sw.lat(), 1e-9);
+  const x =
+    (latLng.lng - sw.lng()) / Math.max(lngSpan, 1e-9) * containerSize.width;
+  const y = (ne.lat() - latLng.lat) / latSpan * containerSize.height;
+  return { x, y };
+}
+
 export default function App() {
   const theme = useTheme();
   const media = useMedia();
   const isWide = media.gtMd; // ≥ 1021px → split sidebar + map
 
   const mapRef = useRef<google.maps.Map | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const [focusedPlaceId, setFocusedPlaceId] = useState<string | null>(null);
+  const [tooltip, setTooltip] = useState<{
+    point: { x: number; y: number };
+    container: { width: number; height: number };
+  } | null>(null);
+  const [animating, setAnimating] = useState(false);
   const [hoveredPlaceId, setHoveredPlaceId] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>("nearest");
   const [center, setCenter] = useState<google.maps.LatLngLiteral | undefined>(
@@ -85,8 +128,63 @@ export default function App() {
   const panTo = useCallback((lat: number, lng: number) => {
     const next = { lat, lng };
     setCenter(next);
-    mapRef.current?.panTo(next);
+    if (mapRef.current) {
+      // Hide the info card while the camera flies to the target; it is
+      // re-projected onto the marker once the map settles (onIdle/onDragEnd).
+      setAnimating(true);
+      setTooltip(null);
+      mapRef.current.panTo(next);
+    }
   }, []);
+
+  /**
+   * Measures the map container and projects the focused place onto it (the
+   * same pixel space the map library uses for its own overlays), storing the
+   * anchor for the info tooltip. No-op while the map is still settling.
+   */
+  const refreshTooltip = useCallback(() => {
+    const map = mapRef.current;
+    const el = mapContainerRef.current;
+    if (!map || !focusedPlace || !el) {
+      setTooltip(null);
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    const point = projectPlaceToContainer(
+      map,
+      {
+        lat: focusedPlace.geometry.location.lat,
+        lng: focusedPlace.geometry.location.lng,
+      },
+      { width: rect.width, height: rect.height },
+    );
+    setTooltip(
+      point
+        ? {
+            point,
+            container: { width: rect.width, height: rect.height },
+          }
+        : null,
+    );
+  }, [focusedPlace]);
+
+  /** Map interactions (pan/zoom settle, resize) re-anchor the info card. */
+  const onMapViewportChange = useCallback(() => {
+    setAnimating(false);
+    refreshTooltip();
+  }, [refreshTooltip]);
+
+  // Anchor the info card to the focused marker once the map is ready (or when
+  // focus changes), and clear the anchor when the card is closed.
+  useEffect(() => {
+    if (!focusedPlace) {
+      setTooltip(null);
+      return;
+    }
+    if (isLoaded) {
+      refreshTooltip();
+    }
+  }, [isLoaded, focusedPlace, refreshTooltip]);
 
   const onPlacePress = useCallback((place: Place) => {
     setFocusedPlaceId(place.place_id);
@@ -212,7 +310,7 @@ export default function App() {
           </YStack>
         )}
 
-        <div style={{ flex: 1, position: "relative" }}>
+        <div ref={mapContainerRef} style={{ flex: 1, position: "relative" }}>
           {isLoaded ? (
             <GoogleMap
               mapContainerStyle={mapContainerStyle}
@@ -225,6 +323,12 @@ export default function App() {
                 mapRef.current = null;
               }}
               onClick={onMapPress}
+              onDrag={refreshTooltip}
+              onDragEnd={onMapViewportChange}
+              onIdle={onMapViewportChange}
+              onCenterChanged={onMapViewportChange}
+              onZoomChanged={onMapViewportChange}
+              onResize={onMapViewportChange}
             >
               <Places
                 places={places}
@@ -270,28 +374,15 @@ export default function App() {
             </YStack>
           )}
 
-          {/* Focused place detail card */}
-          {focusedPlace && (
-            <YStack
-              position="absolute"
-              zIndex={30}
-              elevation={12}
-              borderRadius="$3"
-              borderWidth={1}
-              borderColor="$borderColor"
-              backgroundColor="$background"
-              style={
-                isWide
-                  ? { right: 16, bottom: 16, width: 340 }
-                  : { left: 12, right: 12, bottom: 12 }
-              }
-            >
-              <PlaceCard
-                place={focusedPlace}
-                location={location}
-                onClose={onCloseDetails}
-              />
-            </YStack>
+          {/* Focused place detail card — tooltip anchored above the marker */}
+          {focusedPlace && tooltip && !animating && (
+            <PlaceTooltip
+              place={focusedPlace}
+              location={location}
+              markerPoint={tooltip.point}
+              containerSize={tooltip.container}
+              onClose={onCloseDetails}
+            />
           )}
 
           {/* Mobile: results pill (opens the bottom sheet) */}
