@@ -1,5 +1,6 @@
 import { Keyboard, ScrollView, TextInput } from "react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Search, X } from "lucide-react-native";
 import {
   Button,
   Input,
@@ -9,6 +10,7 @@ import {
   XStack,
   YGroup,
   YStack,
+  useTheme,
 } from "tamagui";
 
 import { apiRequest } from "../../services/api";
@@ -57,6 +59,7 @@ type Props = {
 
 export default function LocationInput({ onLocationSelected }: Props) {
   const textInputRef = useRef<TextInput>(null);
+  const theme = useTheme();
   const [inputValue, setInputValue] = useState("");
   const [results, setResults] = useState<AutocompletePlace[]>([]);
   const [loading, setLoading] = useState(false);
@@ -190,16 +193,9 @@ export default function LocationInput({ onLocationSelected }: Props) {
     <YStack position="relative" paddingTop={4}>
       {/* Search input row */}
       <XStack alignItems="center" position="relative">
-        <Text
-          position="absolute"
-          left={12}
-          zIndex={1}
-          fontSize={16}
-          color="$color10"
-          pointerEvents="none"
-        >
-          🔍
-        </Text>
+        <XStack position="absolute" left={12} zIndex={1} pointerEvents="none">
+          <Search size={18} stroke={theme.color10.val} />
+        </XStack>
 
         <Input
           ref={textInputRef}
@@ -226,7 +222,7 @@ export default function LocationInput({ onLocationSelected }: Props) {
             chromeless
             onPress={clearInput}
           >
-            ✕
+            <X size={16} stroke={theme.color10.val} />
           </Button>
         )}
 
@@ -265,15 +261,20 @@ export default function LocationInput({ onLocationSelected }: Props) {
                   <YGroup.Item key={place.placeId}>
                     <ListItem
                       pressStyle={{ backgroundColor: "$backgroundPress" }}
-                      title={place.primaryText}
-                      subTitle={place.secondaryText}
                       onPress={() => onPlaceSelected(place.placeId)}
                       size="$2"
                       paddingVertical="$3"
                       paddingHorizontal="$3"
-                      titleProps={{ fontSize: 18 }}
-                      subTitleProps={{ fontSize: 14, marginTop: '$1' }}
-                    />
+                    >
+                      <YStack>
+                        <Text fontSize={18} color="$color">
+                          {place.primaryText}
+                        </Text>
+                        <Text fontSize={14} color="$color10" marginTop="$1">
+                          {place.secondaryText}
+                        </Text>
+                      </YStack>
+                    </ListItem>
                   </YGroup.Item>
                 ))}
               </YGroup>
