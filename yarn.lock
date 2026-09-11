@@ -784,6 +784,41 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@durum/api-client@workspace:packages/api-client":
+  version: 0.0.0-use.local
+  resolution: "@durum/api-client@workspace:packages/api-client"
+  dependencies:
+    "@durum/shared": "workspace:*"
+    typescript: ~6.0.3
+  languageName: unknown
+  linkType: soft
+
+"@durum/shared@workspace:*, @durum/shared@workspace:packages/shared":
+  version: 0.0.0-use.local
+  resolution: "@durum/shared@workspace:packages/shared"
+  dependencies:
+    geolib: ^3.3.4
+    typescript: ~6.0.3
+  languageName: unknown
+  linkType: soft
+
+"@durum/ui@workspace:packages/ui":
+  version: 0.0.0-use.local
+  resolution: "@durum/ui@workspace:packages/ui"
+  dependencies:
+    "@tamagui/animations-react-native": ^2.7.7
+    "@tamagui/config": ^2.7.7
+    "@tamagui/font-inter": ^2.7.7
+    "@tamagui/react-native-media-driver": ^2.7.7
+    "@tamagui/shorthands": ^2.7.7
+    "@tamagui/themes": ^2.7.7
+    tamagui: ^2.7.7
+    typescript: ~6.0.3
+  peerDependencies:
+    react: 19.2.3
+  languageName: unknown
+  linkType: soft
+
 "@esbuild/aix-ppc64@npm:0.27.7":
   version: 0.27.7
   resolution: "@esbuild/aix-ppc64@npm:0.27.7"

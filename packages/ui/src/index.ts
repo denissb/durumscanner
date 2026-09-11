@@ -1,0 +1,1 @@
+export { default as config, type AppConfig } from "./tamagui.config";
