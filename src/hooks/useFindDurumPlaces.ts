@@ -55,6 +55,10 @@ const useFindDurumPlaces = (currentLocation: Pick<LocationObject, "latitude" | "
 
   useEffect(() => {
     const fetchPlaces = async () => {
+      if (!currentLocation) {
+        return;
+      }
+
       const { latitude, longitude } = currentLocation;
 
       try {

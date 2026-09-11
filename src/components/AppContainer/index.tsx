@@ -1,13 +1,13 @@
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
-import { findNearest } from "geolib";
+import { getDistance } from "geolib";
 import React, { useEffect, useCallback, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 // this provides some helpful reset styles to ensure a more consistent look
 // only import this from your web app, not native
 // import '@tamagui/core/reset.css'
-import { showLocation } from "react-native-map-link";
-import { Marker } from "react-native-maps";
+import { showLocation } from "react-native-map-link" ;
+import type MapView from "react-native-maps";
 import {
   TamaguiProvider,
   H1,
@@ -16,7 +16,6 @@ import {
   YStack,
   Button,
   Spinner,
-  isWeb,
 } from "tamagui";
 
 import LocationInput from "../../components/LocationInput";
@@ -35,8 +34,8 @@ export default function App() {
     InterBold: require("@tamagui/font-inter/otf/Inter-Bold.otf"),
   });
 
-  const mapRef = useRef(null);
-  const [focusedPlaceId, setFocusedPlaceId] = useState<string>(null);
+  const mapRef = useRef<MapView>(null);
+  const [focusedPlaceId, setFocusedPlaceId] = useState<string | null>(null);
 
   useEffect(() => {
     if (loaded) {
@@ -81,24 +80,30 @@ export default function App() {
       return;
     }
 
-    const nearest = findNearest(
-      location,
-      places.map((place) => ({
+    let nearestPlace: Place | null = null;
+    let minDistance = Infinity;
+
+    for (const place of places) {
+      const distance = getDistance(location, {
         latitude: place.geometry.location.lat,
         longitude: place.geometry.location.lng,
-        placeId: place.place_id,
-      })),
-    );
+      });
 
-    if (!nearest) {
+      if (distance < minDistance) {
+        minDistance = distance;
+        nearestPlace = place;
+      }
+    }
+
+    if (!nearestPlace) {
       return;
     }
 
-    // @ts-ignore
-    setFocusedPlaceId(nearest.placeId);
+    setFocusedPlaceId(nearestPlace.place_id);
 
     mapRef.current?.animateToRegion({
-      ...nearest,
+      latitude: nearestPlace.geometry.location.lat,
+      longitude: nearestPlace.geometry.location.lng,
       ...DEFAULT_DELTAS,
     });
   }, [places, location, mapRef]);
@@ -129,7 +134,7 @@ export default function App() {
     setFocusedPlaceId(best.place_id);
   }, [places, location, mapRef]);
 
-  const onLocationSelected = useCallback((loc: LocationObject) => {
+  const onLocationSelected = useCallback((loc: LocationObject | null) => {
     setSelectedLocation(loc);
     if (!loc) {
       setFocusedPlaceId(null);
@@ -141,7 +146,7 @@ export default function App() {
   }
 
   return (
-    <TamaguiProvider config={config}>
+    <TamaguiProvider config={config} defaultTheme="dark">
       <View style={styles.container}>
         <StatusBar style="auto" />
         <YStack
@@ -159,7 +164,7 @@ export default function App() {
         </YStack>
         <Map
           ref={mapRef}
-          initialRegion={location}
+          initialRegion={location ?? undefined}
           showsUserLocation
           showsMyLocationButton
           showsCompass
@@ -171,13 +176,6 @@ export default function App() {
           onPress={onMapPress}
         >
           <>
-            {location && isWeb && (
-              <Marker
-                title="You are here durum lover!"
-                description="Go find your snack!"
-                coordinate={location}
-              />
-            )}
             {places && (
               <Places
                 places={places}
@@ -228,11 +226,7 @@ export default function App() {
           </YStack>
         )}
         {places && places.length > 0 && (
-          <XStack
-            style={styles.controls}
-            backgroundColor={null}
-            flexWrap="wrap"
-          >
+          <XStack style={styles.controls} flexWrap="wrap">
             <Button style={styles.button} onPress={findClosest}>
               Closest 🚶
             </Button>

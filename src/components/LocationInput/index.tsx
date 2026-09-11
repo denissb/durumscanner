@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TextInput } from "react-native";
-import { Stack, Button, Input, YGroup, ListItem } from "tamagui";
+import { Button, Input, YGroup, ListItem, YStack } from "tamagui";
 
 import { apiRequest } from "../../services/api";
 import {
@@ -58,7 +58,8 @@ function ListItems({
       alignSelf="center"
       size="$1"
       marginTop="$2"
-      bordered
+      borderWidth={1}
+      borderColor="$borderColor"
       style={{
         position: "absolute",
         elevation: 10,
@@ -70,8 +71,7 @@ function ListItems({
       {places.map((place) => (
         <YGroup.Item key={place.placeId}>
           <ListItem
-            hoverTheme
-            pressTheme
+            pressStyle={{ backgroundColor: "$backgroundPress" }}
             size="$2"
             subTitle={place.secondaryText}
             onPress={() => onPlaceSelected(place.placeId)}
@@ -88,7 +88,7 @@ export default function LocationInput({ onLocationSelected }: Props) {
   const textInputRef = useRef<TextInput>(null);
   const [inputValue, setInputValue] = useState("");
   const [results, setResults] = useState<AutocompletePlace[]>([]);
-  const debounceRef = useRef<NodeJS.Timeout | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
@@ -188,7 +188,7 @@ export default function LocationInput({ onLocationSelected }: Props) {
   }, [results, onPlaceSelected]);
 
   return (
-    <Stack paddingTop={4}>
+    <YStack paddingTop={4}>
       <Input
         ref={textInputRef}
         onChangeText={onChangeText}
@@ -212,6 +212,6 @@ export default function LocationInput({ onLocationSelected }: Props) {
       {results.length > 0 && (
         <ListItems places={results} onPlaceSelected={onPlaceSelected} />
       )}
-    </Stack>
+    </YStack>
   );
 }

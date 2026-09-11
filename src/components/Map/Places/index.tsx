@@ -60,8 +60,8 @@ function calculateRatingMaturity(userRatingTotal: number): Maturity {
 }
 
 function getIconImage(place: Place) {
-  const ratingMaturity = calculateRatingMaturity(place.user_ratings_total);
-  const iconName = `${calculateRating(place.rating)}-star${ratingMaturity ? "-" + ratingMaturity : ratingMaturity}`;
+  const ratingMaturity = calculateRatingMaturity(place.user_ratings_total ?? 0);
+  const iconName = `${calculateRating(place.rating ?? 0)}-star${ratingMaturity ? "-" + ratingMaturity : ratingMaturity}`;
 
   switch (iconName) {
     case "1-star":
@@ -133,7 +133,7 @@ const Places = ({
 
   return (
     <>
-      {places.map((place) => (
+      {places?.map((place) => (
         <Marker
           coordinate={{
             latitude: place.geometry.location.lat,

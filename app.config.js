@@ -26,14 +26,20 @@ module.exports = {
             newArchEnabled: true
           }
         }
+      ],
+      [
+        "react-native-maps",
+        {
+          iosGoogleMapsApiKey:
+            process.env.GOOGLE_MAPS_IOS_API_KEY || process.env.GOOGLE_MAPS_API_KEY,
+          androidGoogleMapsApiKey:
+            process.env.GOOGLE_MAPS_ANDROID_API_KEY || process.env.GOOGLE_MAPS_API_KEY
+        }
       ]
     ],
     ios: {
       bundleIdentifier: "com.durumscanner.pro",
       supportsTablet: true,
-      config: {
-        googleMapsApiKey: process.env.GOOGLE_MAPS_IOS_API_KEY || process.env.GOOGLE_MAPS_API_KEY
-      },
       infoPlist: {
         LSApplicationQueriesSchemes: [
           "comgooglemaps",
@@ -65,15 +71,7 @@ module.exports = {
         foregroundImage: "./assets/adaptive-icon.png",
         monochromeImage: "./assets/monochrome-icon.png",
         backgroundColor: "#ffffff"
-      },
-      config: {
-        googleMaps: {
-          apiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY || process.env.GOOGLE_MAPS_API_KEY
-        }
       }
     },
-    web: {
-      favicon: "./assets/favicon.png"
-    }
-  }
+  },
 };

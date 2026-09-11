@@ -10,13 +10,13 @@ DurumScanner is a React Native / Expo app that finds nearby durum (kebab/shawarm
 ## Tech Stack
 | Layer | Technology |
 |-------|------------|
-| Framework | Expo SDK 51 + React Native 0.74.5 |
-| UI | Tamagui 1.110.3 |
-| Maps | `react-native-maps` (native), `@teovilla/react-native-web-maps` (web) |
+| Framework | Expo SDK 57 + React Native 0.86.3 (React 19.2) |
+| UI | Tamagui 2.7.7 |
+| Maps | `react-native-maps` 1.27 (config plugin in app.config.js) |
 | Location | `expo-location` |
 | Navigation Linking | `react-native-map-link` |
-| Places Search | `expo-google-places-autocomplete` + direct Google Nearby Search REST API |
-| Build Tooling | Yarn 3.6.4, `@expo/webpack-config` for web |
+| Places Search | Own backend API proxy (`api/`) using Google Places REST API |
+| Build Tooling | Yarn 3.6.4 |
 
 ## Directory Structure
 ```
@@ -26,7 +26,6 @@ src/
     LocationInput/         # Autocomplete search bar
     Map/
       index.tsx            # Native MapView wrapper
-      index.web.tsx        # Web MapView wrapper (passes googleMapsApiKey)
       Places/
         index.tsx          # Marker rendering for durum places + current location
         images.ts          # Star-rating icon assets
@@ -65,10 +64,9 @@ App.tsx                  # Entry point — renders AppContainer
 - Validates API response status (`OK` / `ZERO_RESULTS`) before setting results.
 
 ### `src/components/LocationInput/index.tsx`
-- Wraps `expo-google-places-autocomplete`.
-- Calls `PlacesAutocomplete.initPlaces(googleMapsApiKey)` on mount.
+- Autocomplete search UI backed by the local API proxy (`src/services/api.ts` -> `api/`).
 - Debounce / min-length (3 chars) handled manually in `onChangeText`.
-- Selecting a place calls `onLocationSelected` with coordinates + `DEFAULT_DELTAS`.
+- Selecting a place fetches details for coordinates and calls `onLocationSelected` with `DEFAULT_DELTAS`.
 
 ### `src/components/Map/Places/index.tsx`
 - Renders `<Marker>` for every place and for `currentLocation`.
@@ -79,9 +77,10 @@ App.tsx                  # Entry point — renders AppContainer
 ## Environment Variables
 | Variable | Purpose | Where Used |
 |----------|---------|------------|
-| `GOOGLE_MAPS_API_KEY` | Places & Maps (web) | `.env`, `.env.test`, `const.ts` |
+| `GOOGLE_MAPS_ANDROID_API_KEY` / `GOOGLE_MAPS_IOS_API_KEY` | Native Maps SDK keys baked at prebuild | `app.config.js` via `react-native-maps` plugin |
+| `API_BASE_URL` / `API_KEY` | Local API proxy config (inlined via babel `transform-inline-environment-variables`) | `src/const.ts` |
 
-**⚠️ Security note:** `app.json` contains hardcoded iOS (`googleMapsApiKey`) and Android (`config.googleMaps.apiKey`) keys. The `.env` key is used for JS-side fetch calls. In `__DEV__` all APIs are mocked.
+**⚠️ Security note:** `app.config.js` reads Maps keys from `.env` at prebuild time. In `__DEV__` the places API is mocked.
 
 ## Running the App
 ```bash
@@ -92,17 +91,15 @@ npm run android:release
 
 # iOS (untested)
 npm run ios
-
-# Web (unfinished)
-npm run web
 ```
 
 ## Important Patterns & Gotchas
 1. **Dev mocking:** `__DEV__` checks skip real APIs and GPS. Mock data lives in `src/mocks/default-location.ts`.
-2. **Platform split files:** `index.tsx` vs `index.web.tsx` for Map component. No other `.web.` splits exist.
+2. **Tamagui 2:** `tamagui.config.ts` extends `@tamagui/config` defaults (dark theme). Provider requires `defaultTheme` prop. `Stack`/`bordered`/`hoverTheme` etc. are v1-era APIs — use `YStack`/`XStack`, explicit border props, `pressStyle`.
 3. **Null / undefined handling:** Many state values typed as `Foo | null`. `places` starts as `null` then becomes `[]` or an array. Guard against `null` before mapping.
-4. **Map ref:** `mapRef` on `MapView` is used for `animateToRegion` in `AppContainer`.
+4. **Map ref:** `mapRef` on `MapView` is used for `animateToRegion` in `AppContainer`; typed `useRef<MapView>(null)`.
 5. **Rating icons:** Eight star-rating images per rating level (1, 1.5, 2, 2.5, 3). A green variant is shown when `user_ratings_total < 100` ("young" rating). The `getIconImage` switch in `Places/index.tsx` maps icon names to correct asset exports.
+6. **Web removed:** Web build and `@teovilla/react-native-web-maps` were dropped in the SDK 57 upgrade.
 
 ## Fixed Issues (ai-work branch)
 | Issue | Fix |
@@ -120,11 +117,10 @@ npm run web
 | `useFindDurmPlaces` → `useFindDurumPlaces` | Renamed to match file name; all imports updated |
 
 ## Known Issues (still outstanding)
-- API keys hardcoded in `app.json` — should be moved to `.env`/EAS secrets.
-- Web map support unfinished (`index.web.tsx` still imports `react-native-maps`).
-- iOS untested.
-- TypeScript errors in `Map/index.tsx` and `Map/index.web.tsx` (pre-existing `forwardRef` typing issue).
-- `useCurrentLocation.ts` has `errorMsg` typed as implicit `any`.
+- API keys baked via `.env`/prebuild — move to EAS secrets for release builds.
+- iOS untested (Xcode 26.2 toolchain now compatible with SDK 57).
+- `api/` backend has its own `package.json` — express etc. can be upgraded independently.
+- `expo-doctor` reports the "non-CNG" warning because native dirs (`android/`, `ios/`) are committed; config lives in `app.config.js` and must be re-applied via `expo prebuild` (or `npm run clean`).
 
 ## When Editing
 - Keep Tamagui components for UI (`Stack`, `XStack`, `YStack`, `Button`, `H1`, `Input`, `ListItem`, etc.).

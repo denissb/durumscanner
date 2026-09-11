@@ -1,7 +1,7 @@
 # DurumScanner
 
 A simple app for scanning a selected location for nearby tasty durum goodness.
-_iOS implementation is not tested, web implementation is not finished_
+_iOS implementation is not tested_
 
 <img src="screenshots/sample.jpg" width="360">
 
@@ -31,7 +31,6 @@ The app now uses a backend API proxy (`api/`) to avoid storing the Google API ke
 | `API_KEY` | Client API key for authenticating with your backend |
 | `GOOGLE_MAPS_IOS_API_KEY` | Native iOS Maps SDK key (stays in native config) |
 | `GOOGLE_MAPS_ANDROID_API_KEY` | Native Android Maps SDK key (stays in native config) |
-| `GOOGLE_WEB_MAPS_API_KEY` | Web Google Maps JS key (loaded by browser, restrict by referrer) |
 
 **`api/.env` (server):**
 | Variable | Purpose |
@@ -53,7 +52,7 @@ All `/api/*` routes require the `X-API-Key` header.
 
 ### 1. Client (Expo app)
 ```bash
-npm i
+yarn install
 ```
 
 Create a `.env` file in the project root with the variables listed above.
@@ -77,9 +76,6 @@ npm run android
 
 # iOS (untested)
 npm run ios
-
-# Web (unfinished)
-npm run web
 ```
 
 ### 4. Native config
@@ -99,7 +95,6 @@ Restrict every key in the [Google Cloud Console](https://console.cloud.google.co
 | **Server key** (backend `GOOGLE_MAPS_API_KEY`) | Restrict by IP address of your server |
 | **iOS key** (`GOOGLE_MAPS_IOS_API_KEY`) | Restrict by iOS bundle ID (`com.durumscanner.pro`) |
 | **Android key** (`GOOGLE_MAPS_ANDROID_API_KEY`) | Restrict by Android package + signing certificate (`com.durumscanner.pro`) |
-| **Web key** (`GOOGLE_WEB_MAPS_API_KEY`) | Restrict by HTTP referrer (e.g. `https://yourdomain.com/*`) |
 
 ### App API Key
 The `API_KEY` shared between client and backend is a lightweight gate to prevent casual abuse. For production, consider adding:
@@ -109,5 +104,10 @@ The `API_KEY` shared between client and backend is a lightweight gate to prevent
 
 ## TODO
 
-- Add web support
 - Fix and test iOS implementation
+
+## Stack
+
+- Expo SDK 57 (React Native 0.86, React 19)
+- Tamagui 2
+- Yarn 3 (Berry)

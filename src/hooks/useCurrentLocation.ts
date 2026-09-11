@@ -15,8 +15,8 @@ export type LocationObject = LocationObjectCoords & {
 const useCurrentLocation = () => {
   const [location, setLocation] = useState<LocationObject | null>(null);
   const [selectedLocation, setSelectedLocation] =
-    useState<LocationObject>(null);
-  const [errorMsg, setErrorMsg] = useState(null);
+    useState<LocationObject | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (selectedLocation) {
