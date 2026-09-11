@@ -3,10 +3,18 @@
 # dependencies
 node_modules/
 
+# Turborepo
+.turbo/
+
 # Expo
 .expo/
 dist/
 web-build/
+
+# Workspace builds
+apps/*/dist/
+apps/*/web-build/
+packages/*/dist/
 
 # Native
 *.orig.*
@@ -46,6 +54,12 @@ ios/DurumScanner/Info.plist
 # Backend
 api/dist/
 api/.env
+apps/api/dist/
+apps/api/.env
+
+# Native dirs regenerated via expo prebuild
+apps/expo/android/
+apps/expo/ios/
 
 # Yarn
 .yarn/*

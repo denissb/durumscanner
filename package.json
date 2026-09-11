@@ -2,16 +2,26 @@
   "name": "durumscanner",
   "version": "1.0.0",
   "main": "node_modules/expo/AppEntry.js",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "start": "NODE_ENV=test expo start",
-    "ts:check": "tsc",
+    "dev": "turbo run dev",
+    "dev:api": "turbo run dev --filter=@durum/api",
+    "dev:expo": "turbo run dev --filter=@durum/expo",
+    "dev:web": "turbo run dev --filter=@durum/web",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "lint:fix": "eslint ./src --fix",
+    "clean": "expo prebuild --clean",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "android:release": "npx expo run:android --variant release",
-    "lint": "eslint ./src",
-    "lint:fix": "eslint ./src --fix",
     "api": "cd api && npm run dev",
-    "clean": "expo prebuild --clean"
+    "ts:check": "tsc"
   },
   "dependencies": {
     "@tamagui/animations-react-native": "^2.7.7",
@@ -32,14 +42,12 @@
     "expo-status-bar": "~57.0.1",
     "expo-system-ui": "~57.0.4",
     "geolib": "^3.3.4",
-    "lucide-react-native": "^0.475.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.3",
     "react-native-map-link": "^3.13.0",
     "react-native-maps": "1.27.2",
     "react-native-safe-area-context": "~5.7.0",
-    "react-native-svg": "^15.15.5",
     "tamagui": "^2.7.7",
     "typescript": "~6.0.3"
   },
@@ -47,8 +55,8 @@
     "@babel/core": "^7.20.0",
     "eslint": "^8.57.1",
     "eslint-config-universe": "^12.0.0",
-    "prettier": "^3.2.1"
+    "prettier": "^3.2.1",
+    "turbo": "^2.0.0"
   },
-  "private": true,
   "packageManager": "yarn@3.6.4"
 }
