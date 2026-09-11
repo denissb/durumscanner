@@ -58,6 +58,14 @@ export default function App() {
     }
   }, [location]);
 
+  const onMapReady = useCallback(() => {
+    // The map engine loads asynchronously; animateToRegion called before it is
+    // ready silently no-ops and the camera stays at the SDK default location.
+    if (location) {
+      mapRef.current?.animateToRegion(location);
+    }
+  }, [location]);
+
   const onPlacePress = useCallback((place: Place) => {
     setFocusedPlaceId(place.place_id);
   }, []);
@@ -152,6 +160,7 @@ export default function App() {
         <Map
           ref={mapRef}
           initialRegion={location ?? undefined}
+          onMapReady={onMapReady}
           showsUserLocation
           showsMyLocationButton
           showsCompass
