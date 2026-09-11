@@ -269,6 +269,8 @@ export default function LocationInput({ onLocationSelected }: Props) {
                       subTitle={place.secondaryText}
                       onPress={() => onPlaceSelected(place.placeId)}
                       size="$2"
+                      paddingVertical="$3"
+                      paddingHorizontal="$3"
                     />
                   </YGroup.Item>
                 ))}
