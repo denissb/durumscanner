@@ -1,23 +1,56 @@
-import PlacesAutocomplete, { Place } from "expo-google-places-autocomplete";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TextInput } from "react-native";
 import { Stack, Button, Input, YGroup, ListItem } from "tamagui";
 
-import { googleMapsApiKey } from "../../const";
+import { apiRequest } from "../../services/api";
 import {
   DEFAULT_DELTAS,
   type LocationObject,
 } from "../../hooks/useCurrentLocation";
 
+type AutocompletePlace = {
+  placeId: string;
+  primaryText: string;
+  secondaryText: string;
+  description: string;
+};
+
+type AutocompleteResponse = {
+  predictions: Array<{
+    place_id: string;
+    description: string;
+    structured_formatting?: {
+      main_text: string;
+      secondary_text: string;
+    };
+  }>;
+  status: string;
+  error_message?: string;
+};
+
+type PlaceDetailsResponse = {
+  result: {
+    geometry: {
+      location: {
+        lat: number;
+        lng: number;
+      };
+    };
+    formatted_address: string;
+  };
+  status: string;
+  error_message?: string;
+};
+
 type Props = {
-  onLocationSelected: (selectedLocation: LocationObject) => void;
+  onLocationSelected: (selectedLocation: LocationObject | null) => void;
 };
 
 function ListItems({
   places,
   onPlaceSelected,
 }: {
-  places: Place[];
+  places: AutocompletePlace[];
   onPlaceSelected: (placeId: string) => void;
 }) {
   return (
@@ -52,53 +85,90 @@ function ListItems({
 }
 
 export default function LocationInput({ onLocationSelected }: Props) {
-  const textInputRef = useRef<TextInput>();
-
-  const [, setInputValue] = useState("");
-  const [results, setResults] = useState<Place[]>([]);
+  const textInputRef = useRef<TextInput>(null);
+  const [inputValue, setInputValue] = useState("");
+  const [results, setResults] = useState<AutocompletePlace[]>([]);
+  const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    PlacesAutocomplete.initPlaces(googleMapsApiKey);
-  }, [googleMapsApiKey]);
+    return () => {
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+      }
+    };
+  }, []);
 
   const onChangeText = useCallback(async (text: string) => {
-    try {
-      if (!text) {
-        textInputRef.current.clear();
-        setResults([]);
-        return;
-      }
+    setInputValue(text);
 
-      if (text.length < 3) {
-        return;
-      }
-
-      const result = await PlacesAutocomplete.findPlaces(text);
-      setResults(result.places);
-      setInputValue(text);
-    } catch (e) {
-      console.log(e);
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
     }
+
+    if (!text) {
+      textInputRef.current?.clear();
+      setResults([]);
+      return;
+    }
+
+    if (text.length < 3) {
+      return;
+    }
+
+    debounceRef.current = setTimeout(async () => {
+      try {
+        const data = await apiRequest<AutocompleteResponse>("/places/autocomplete", {
+          params: { input: text },
+        });
+
+        if (data.status !== "OK" && data.status !== "ZERO_RESULTS") {
+          throw new Error(`Autocomplete error: ${data.status} — ${data.error_message || ""}`);
+        }
+
+        const places = (data.predictions || []).map((p) => ({
+          placeId: p.place_id,
+          primaryText: p.structured_formatting?.main_text || p.description,
+          secondaryText: p.structured_formatting?.secondary_text || "",
+          description: p.description,
+        }));
+
+        setResults(places);
+      } catch (e) {
+        console.error(e);
+        setResults([]);
+      }
+    }, 300);
   }, []);
 
   const clearInput = useCallback(() => {
-    textInputRef.current.clear();
+    textInputRef.current?.clear();
     setResults([]);
+    setInputValue("");
     onLocationSelected(null);
-  }, []);
+  }, [onLocationSelected]);
 
   const onPlaceSelected = useCallback(
     async (placeId: string) => {
       try {
         setResults([]);
 
-        const details = await PlacesAutocomplete.placeDetails(placeId);
-        const { coordinate } = details;
+        const data = await apiRequest<PlaceDetailsResponse>("/places/details", {
+          params: { placeId },
+        });
 
-        textInputRef.current.setNativeProps({ text: details.formattedAddress });
+        if (data.status !== "OK") {
+          throw new Error(`Place details error: ${data.status} — ${data.error_message || ""}`);
+        }
+
+        const { lat, lng } = data.result.geometry.location;
+
+        textInputRef.current?.setNativeProps({
+          text: data.result.formatted_address,
+        });
 
         onLocationSelected({
-          ...coordinate,
+          latitude: lat,
+          longitude: lng,
           ...DEFAULT_DELTAS,
           altitude: null,
           accuracy: null,
@@ -107,15 +177,15 @@ export default function LocationInput({ onLocationSelected }: Props) {
           speed: null,
         });
       } catch (e) {
-        console.log(e);
+        console.error(e);
       }
     },
-    [onLocationSelected],
+    [onLocationSelected]
   );
 
   const onSubmitEditing = useCallback(() => {
     onPlaceSelected(results[0]?.placeId);
-  }, [results?.[0], onPlaceSelected]);
+  }, [results, onPlaceSelected]);
 
   return (
     <Stack paddingTop={4}>

@@ -32,10 +32,20 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.*
+.env
+.env*
+
+# Generated native files that bake API keys from .env at build time
+android/app/src/main/AndroidManifest.xml
+ios/DurumScanner/AppDelegate.mm
+ios/DurumScanner/Info.plist
 
 # typescript
 *.tsbuildinfo
+
+# Backend
+api/dist/
+api/.env
 
 # Yarn
 .yarn/*

@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 
 import type { LocationObject } from "./useCurrentLocation";
-import { googleMapsApiKey } from "../const";
-
-const GOOGLE_API_URL = "https://maps.googleapis.com/maps/api/place/nearbysearch/json";
-const SPICY_KEYWORDS = "(durum) or (kebab) or (shawarma) or (doner) or (pita)";
+import { apiRequest } from "../services/api";
 
 export type Place = {
   business_status?: string;
@@ -45,6 +42,12 @@ export type Place = {
   }[];
 };
 
+type NearbySearchResponse = {
+  results: Place[];
+  status: string;
+  error_message?: string;
+};
+
 const useFindDurumPlaces = (currentLocation: Pick<LocationObject, "latitude" | "longitude"> | null) => {
   const [places, setPlaces] = useState<Place[] | null>(null);
   const [error, setError] = useState<Error | null>(null);
@@ -63,27 +66,19 @@ const useFindDurumPlaces = (currentLocation: Pick<LocationObject, "latitude" | "
           setPlaces(mockData.default.results);
           return;
         }
-        const response = await fetch(
-          `${GOOGLE_API_URL}?${new URLSearchParams({
-            location: `${latitude},${longitude}`,
-            key: googleMapsApiKey,
-            keyword: SPICY_KEYWORDS,
-            radius: "7000",
-            type: "restaurant|meal_takeaway|meal_delivery|store|cafe",
-          })}`
-        );
 
-        if (!response.ok) {
-          throw new Error(`Places API returned ${response.status}`);
+        const data = await apiRequest<NearbySearchResponse>("/places/nearby", {
+          params: {
+            lat: String(latitude),
+            lng: String(longitude),
+          },
+        });
+
+        if (data.status !== "OK" && data.status !== "ZERO_RESULTS") {
+          throw new Error(`Places API error: ${data.status} — ${data.error_message || ""}`);
         }
 
-        const newData = await response.json();
-
-        if (newData.status !== "OK" && newData.status !== "ZERO_RESULTS") {
-          throw new Error(`Places API error: ${newData.status} — ${newData.error_message || ""}`);
-        }
-
-        setPlaces(newData.results || []);
+        setPlaces(data.results || []);
       } catch (err) {
         console.error(err);
         setError(err instanceof Error ? err : new Error(String(err)));
