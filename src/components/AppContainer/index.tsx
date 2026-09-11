@@ -8,6 +8,7 @@ import { StyleSheet, View } from "react-native";
 // import '@tamagui/core/reset.css'
 import { showLocation } from "react-native-map-link" ;
 import type MapView from "react-native-maps";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   TamaguiProvider,
   H1,
@@ -36,6 +37,7 @@ export default function App() {
 
   const mapRef = useRef<MapView>(null);
   const [focusedPlaceId, setFocusedPlaceId] = useState<string | null>(null);
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (loaded) {
@@ -151,7 +153,7 @@ export default function App() {
         <StatusBar style="auto" />
         <YStack
           padding={14}
-          paddingTop={24}
+          paddingTop={Math.max(insets.top, 14)}
           backgroundColor="$background"
           overflow="visible"
           style={{
@@ -226,7 +228,7 @@ export default function App() {
           </YStack>
         )}
         {places && places.length > 0 && (
-          <XStack style={styles.controls} flexWrap="wrap">
+          <XStack style={[styles.controls, { bottom: Math.max(insets.bottom, 8) + 10 }]} flexWrap="wrap">
             <Button style={styles.button} onPress={findClosest}>
               Closest 🚶
             </Button>
@@ -242,14 +244,14 @@ export default function App() {
         )}
         {places && !places.length && (
           <YStack
-            style={styles.message}
+            style={[styles.message, { bottom: Math.max(insets.bottom, 8) + 14 }]}
             padding={14}
             backgroundColor="$background"
           >
             <H4 alignSelf="center">No durums in your area 🙁</H4>
           </YStack>
         )}
-      </View>
+    </View>
     </TamaguiProvider>
   );
 }
