@@ -213,7 +213,7 @@ export default function LocationInput({ onLocationSelected }: Props) {
           onSubmitEditing={onSubmitEditing}
         />
 
-        {inputValue.length > 0 && !loading && (
+        {inputValue.length > 0 && (
           <Button
             position="absolute"
             right={4}
@@ -224,12 +224,6 @@ export default function LocationInput({ onLocationSelected }: Props) {
           >
             <X size={16} stroke={theme.color10.val} />
           </Button>
-        )}
-
-        {loading && (
-          <YStack position="absolute" right={12}>
-            <Spinner size="small" color="$color10" />
-          </YStack>
         )}
       </XStack>
 
@@ -285,21 +279,8 @@ export default function LocationInput({ onLocationSelected }: Props) {
                 padding="$4"
               >
                 <Spinner size="small" color="$color10" />
-                <Text marginTop="$2" fontSize={14} color="$color10">
-                  Searching...
-                </Text>
               </YStack>
-            ) : (
-              <YStack
-                alignItems="center"
-                justifyContent="center"
-                padding="$4"
-              >
-                <Text fontSize={14} color="$color10">
-                  No places found
-                </Text>
-              </YStack>
-            )}
+            ) : null}
           </ScrollView>
         </YStack>
       )}
