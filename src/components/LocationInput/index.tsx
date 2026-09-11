@@ -271,8 +271,8 @@ export default function LocationInput({ onLocationSelected }: Props) {
                       size="$2"
                       paddingVertical="$3"
                       paddingHorizontal="$3"
-                      titleProps={{ fontSize: 16 }}
-                      subTitleProps={{ fontSize: 13, marginTop: '$1' }}
+                      titleProps={{ fontSize: 18 }}
+                      subTitleProps={{ fontSize: 14, marginTop: '$1' }}
                     />
                   </YGroup.Item>
                 ))}
