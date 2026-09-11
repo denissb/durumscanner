@@ -267,10 +267,10 @@ export default function LocationInput({ onLocationSelected }: Props) {
                       paddingHorizontal="$3"
                     >
                       <YStack>
-                        <Text fontSize={18} color="$color">
+                        <Text fontSize={15} color="$color">
                           {place.primaryText}
                         </Text>
-                        <Text fontSize={14} color="$color10" marginTop="$1">
+                        <Text fontSize={12} color="$color10" marginTop="$1">
                           {place.secondaryText}
                         </Text>
                       </YStack>
