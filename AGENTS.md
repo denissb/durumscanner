@@ -1,140 +1,124 @@
 # DurumScanner — Agent Guide
 
 ## Project Overview
-DurumScanner is a React Native / Expo app that finds nearby durum (kebab/shawarma/doner) places using the Google Places API. Users can search a location or use their current GPS position, view results on a map, and open a selected place in Google Maps.
+DurumScanner finds nearby durum (kebab/shawarma/doner) places using the Google Places API. Users can search a location or use their current GPS position, view results on a map, and open a selected place in Google Maps.
 
-- **Primary platform:** Android (tested & working)
-- **iOS:** Untested (see `README.md`)
-- **Web:** Partially implemented but not finished
+The project is a **Yarn 3 workspaces monorepo (Turborepo)**:
+
+```
+apps/
+  api/     Express backend proxy (TypeScript, ts-node) — secures the Google key
+  expo/    React Native / Expo SDK 57 app (tested on Android)
+  web/     Vite 6 + React 19 web client (Google Maps JS API)
+packages/
+  shared/     Pure TS: Place/Location types, rating & geo utils, dev mocks
+  ui/         Tamagui config (dark theme) shared by both clients
+  api-client/ Fetch-based API client factory (createApiClient({baseUrl, apiKey}))
+```
 
 ## Tech Stack
 | Layer | Technology |
 |-------|------------|
-| Framework | Expo SDK 57 + React Native 0.86.3 (React 19.2) |
-| UI | Tamagui 2.7.7 |
-| Maps | `react-native-maps` 1.27 (config plugin in app.config.js) |
-| Location | `expo-location` |
-| Navigation Linking | `react-native-map-link` |
-| Places Search | Own backend API proxy (`api/`) using Google Places REST API |
-| Build Tooling | Yarn 3.6.4 |
+| Monorepo | Yarn 3.6.4 workspaces (`nodeLinker: node-modules`) + Turborepo |
+| Mobile | Expo SDK 57 + React Native 0.86.3 (React 19.2), Tamagui 2.7.7 |
+| Mobile Maps | `react-native-maps` 1.27 (config plugin in `apps/expo/app.config.js`) |
+| Web | Vite 6 + React 19.2 + Tamagui, `@react-google-maps/api` |
+| Location (native) | `expo-location` |
+| Location (web) | Browser `navigator.geolocation` |
+| Navigation Linking | `react-native-map-link` (expo) / `window.open` (web) |
+| Build Tooling | `yarn turbo run <task>` across workspaces |
 
-## Directory Structure
+## Directory Structure (key files)
 ```
-src/
-  components/
-    AppContainer/          # Root screen (map + controls + search)
-    LocationInput/         # Autocomplete search bar
-    Map/
-      index.tsx            # Native MapView wrapper
-      Places/
-        index.tsx          # Marker rendering for durum places + current location
-        images.ts          # Star-rating icon assets
-  hooks/
-    useCurrentLocation.ts  # GPS permission, live watch, selected-location override
-    useFindDurumPlaces.ts  # Google Nearby Search fetcher + mock data in __DEV__
-  mocks/
-    default-location.ts    # DEV mock results (durum/kebab places with realistic ratings)
-  config/
-    tamagui.config.ts      # Tamagui theme/font config
-  plugins/
-    android-manifest.plugin.js  # Custom expo-config plugin
-  const.ts               # GOOGLE_MAPS_API_KEY from process.env
-App.tsx                  # Entry point — renders AppContainer
+apps/api/src/
+  server.ts                  # Express app: cors, rate limit, /health, /api/places router
+  config.ts                  # dotenv from ROOT .env (../../../.env via ts-node)
+  routes/places.ts           # nearby / autocomplete / details → Google Places REST
+  middleware/apiKey.ts       # X-API-Key validation
+
+apps/expo/
+  index.ts                   # registerRootComponent entry (monorepo-safe main)
+  app.config.js              # native config; reads Maps keys from apps/expo/.env
+  src/App.tsx                # root component
+  src/api.ts                 # createApiClient instance (env inlined by babel)
+  src/const.ts               # process.env.API_BASE_URL / API_KEY
+  src/hooks/
+    useCurrentLocation.ts    # expo-location permission, watch, __DEV__ mock
+    useFindDurumPlaces.ts    # nearby search + __DEV__ mock data
+  src/components/
+    AppContainer/            # map screen, controls, focusedPlaceId state
+    LocationInput/           # autocomplete search bar (debounced)
+    Map/                     # native MapView wrapper
+    Map/Places/              # markers + star icons + callouts
+  assets/app/*.png           # star-rating icons (green var = <100 reviews)
+
+apps/web/
+  src/main.tsx               # createRoot + TamaguiProvider
+  src/App.tsx                # map screen (GoogleMap), controls, overlays
+  src/api.ts                 # createApiClient instance (VITE_* env)
+  src/hooks/                 # geolocation + nearby search (import.meta.env.DEV)
+  src/components/
+    LocationInput/           # same autocomplete UX, no native APIs
+    Map/Places/              # Marker + InfoWindow, icons from /app/*.png
+  public/app/*.png           # star-rating icons (copied from expo assets)
+  vite.config.ts             # react() + __DEV__ define
 ```
-
-## Key Files & Responsibilities
-
-### `src/components/AppContainer/index.tsx`
-- Root component. Holds map ref, `focusedPlaceId`, and action buttons.
-- **Actions:** `findClosest` (geolib), `findBest` (sort by rating), `onOpenInMapsPress` (react-native-map-link).
-- **State:** `focusedPlaceId` drives marker callout visibility.
-
-### `src/hooks/useCurrentLocation.ts`
-- Returns `{ location, setSelectedLocation, errorMsg }`.
-- In `__DEV__`, hardcodes Mountain View coordinates (37.4087456, -122.0232455) and skips live GPS watch.
-- Otherwise requests foreground permission, gets current position, and watches position every 8s / 100m.
-
-### `src/hooks/useFindDurumPlaces.ts`
-- Returns `{ places, error, loading }`.
-- In `__DEV__`, loads `src/mocks/default-location.ts`.
-- In production, calls Google Nearby Search with:
-  - `radius=7000`
-  - `keyword=(durum) or (kebab) or (shawarma) or (doner) or (pita)`
-  - `type=restaurant|meal_takeaway|meal_delivery|store|cafe`
-- Validates API response status (`OK` / `ZERO_RESULTS`) before setting results.
-
-### `src/components/LocationInput/index.tsx`
-- Autocomplete search UI backed by the local API proxy (`src/services/api.ts` -> `api/`).
-- Debounce / min-length (3 chars) handled manually in `onChangeText`.
-- Selecting a place fetches details for coordinates and calls `onLocationSelected` with `DEFAULT_DELTAS`.
-
-### `src/components/Map/Places/index.tsx`
-- Renders `<Marker>` for every place and for `currentLocation`.
-- Custom star images based on `calculateRating()` and `calculateRatingMaturity()`.
-- `markerRefs` is scoped per component instance via `useRef` with null cleanup on unmount.
-- Green variant indicates <100 reviews ("new" / immature rating).
 
 ## Environment Variables
-| Variable | Purpose | Where Used |
-|----------|---------|------------|
-| `GOOGLE_MAPS_ANDROID_API_KEY` / `GOOGLE_MAPS_IOS_API_KEY` | Native Maps SDK keys baked at prebuild | `app.config.js` via `react-native-maps` plugin |
-| `GOOGLE_MAPS_API_KEY` | Google Places REST API key consumed by the backend proxy | `api/src/config.ts` |
-| `API_BASE_URL` / `API_KEY` | Local API proxy config (inlined via babel `transform-inline-environment-variables`) | `src/const.ts` |
+| Variable | Located In | Purpose |
+|----------|-----------|---------|
+| `GOOGLE_MAPS_API_KEY` | root `.env` | Places REST key for the backend proxy |
+| `API_KEY` | root / `apps/expo/.env` / `apps/web/.env` | X-API-Key gate header |
+| `PORT` | root `.env` | API port (3001) |
+| `GOOGLE_MAPS_ANDROID/IOS_API_KEY` | root → `apps/expo/.env` | Native Maps keys at prebuild |
+| `API_BASE_URL` | `apps/expo/.env` | `http://10.0.2.2:3001/api` on Android emulator |
+| `VITE_API_BASE_URL` | `apps/web/.env` | `http://localhost:3001/api` |
+| `VITE_GOOGLE_MAPS_API_KEY` | `apps/web/.env` | Web Maps JS key (referrer-restricted) |
 
-**Android emulator networking:** `API_BASE_URL` must use `http://10.0.2.2:3001/api` (the emulator's alias for the host loopback) instead of `localhost`.
-
-**⚠️ Security note:** `app.config.js` reads Maps keys from `.env` at prebuild time. In `__DEV__` the places API is mocked.
+Babel inlines only `API_BASE_URL`/`API_KEY`/`GOOGLE_WEB_MAPS_API_KEY` at bundle time
+(`apps/expo/babel.config.js`). Vite exposes only `VITE_*` vars to the browser.
 
 ## Running the App
 ```bash
-# 1. Start the backend API proxy (required for autocomplete + places search)
-npm run api
+# 1. Backend API proxy (required for autocomplete + places search)
+yarn dev:api            # http://localhost:3001, health at /health
 
-# 2. In another terminal, start the Android app
-npm run android
-# or release variant
-npm run android:release
+# 2. Mobile (another terminal / or `yarn dev:expo`)
+yarn android            # expo run:android (dev build)
+yarn android:release
 
-# iOS (untested)
-npm run ios
+# 3. Web
+yarn dev:web            # http://localhost:5173
+
+# Type-check everything
+yarn turbo run ts:check
 ```
 
 ## Important Patterns & Gotchas
-1. **Dev mocking:** `__DEV__` checks skip real APIs and GPS. Mock data lives in `src/mocks/default-location.ts`.
-2. **Tamagui 2:** `tamagui.config.ts` extends `@tamagui/config` defaults (dark theme). Provider requires `defaultTheme` prop. `Stack`/`bordered`/`hoverTheme` etc. are v1-era APIs — use `YStack`/`XStack`, explicit border props, `pressStyle`.
-3. **Null / undefined handling:** Many state values typed as `Foo | null`. `places` starts as `null` then becomes `[]` or an array. Guard against `null` before mapping.
-4. **Map ref:** `mapRef` on `MapView` is used for `animateToRegion` in `AppContainer`; typed `useRef<MapView>(null)`.
-5. **Rating icons:** Eight star-rating images per rating level (1, 1.5, 2, 2.5, 3). A green variant is shown when `user_ratings_total < 100` ("young" rating). The `getIconImage` switch in `Places/index.tsx` maps icon names to correct asset exports.
-6. **Web removed:** Web build and `@teovilla/react-native-web-maps` were dropped in the SDK 57 upgrade.
+1. **Dev mocking:** `__DEV__` (expo) / `import.meta.env.DEV` (web) skip real APIs and GPS. Mock data lives once in `packages/shared/src/mocks/default-location.ts`.
+2. **Shared code lives in packages:** types (`Place`, `LocationObject`), rating/geo utils (`calculateRating`, `getRatingIconName`, `findClosest`, `findBest`, `getGoogleMapsUrl`) and the API client. Keep platform code (expo-location, geolocation, maps libs) in the apps.
+3. **Tamagui config is in `@durum/ui` (`packages/ui/src/tamagui.config.ts`).** The expo babel plugin and app code both import from there. Do not fork per-app configs.
+4. **Workspace packages export raw TS** (`"main": "./src/index.ts"`); Metro and Vite compile them. There are no dist builds.
+5. **Expo entry is `apps/expo/index.ts`** (registerRootComponent) — `node_modules/expo/AppEntry.js` cannot resolve from inside a workspace.
+6. **New deps must be added per-workspace:** `yarn workspace @durum/<name> add <pkg>`. Root `package.json` holds only turbo.
+7. **Null / undefined handling:** `places` starts as `null` then becomes `[]` or an array. Guard before mapping.
+8. **Tamagui 2:** `Stack`/`bordered`/`hoverTheme` are v1-era APIs — use `YStack`/`XStack` and `pressStyle`. `TamaguiProvider` requires `defaultTheme="dark"`.
+9. **Native dirs are gitignored:** after changing `app.config.js` or envs, run `yarn prebuild` (expo prebuild --clean) to regenerate `apps/expo/android` + `ios`.
+10. **Web map icons:** `apps/web/public/app/*.png` are copies of `apps/expo/assets/app/*.png`. Keep them in sync if you change icons.
 
-## Fixed Issues (ai-work branch)
+## Fixed Issues (monorepo migration)
 | Issue | Fix |
 |-------|-----|
-| `process.env` Babel plugin inlined ALL env vars, breaking `EXPO_OS` | Restricted `transform-inline-environment-variables` to only `API_BASE_URL`, `API_KEY`, `GOOGLE_WEB_MAPS_API_KEY` |
-| `localhost:3001` unreachable on Android emulator | `API_BASE_URL` switched to `10.0.2.2:3001`; documented in env table |
-| `api/src/config.ts` loaded `.env` from wrong relative path (`../.env`) | Fixed to `../../.env` so backend reads root `.env` |
-| `.env` missing `GOOGLE_MAPS_API_KEY` required by backend | Added alongside existing web/Android/iOS keys |
-| Catch block logged `error` state instead of `err` | Now logs `err`; wraps non-Error values |
-| `findBest` sort inverted for missing ratings | Uses `(a.rating ?? 0)` / `(b.rating ?? 0)` descending |
-| `onOpenInMapsPress` could crash on missing place | Guarded with `if (!place) return;` |
-| Mock data was hotels, not durum places | Replaced with 8 realistic durum/kebab restaurants |
-| `markerRefs` module-level leak | Moved to per-instance `useRef` with null cleanup |
-| No loading UI | Added `Spinner` overlay while fetching places |
-| No error UI | Shown when location permission denied or API fails |
-| `calculateRatingMatiruty` → `calculateRatingMaturity` | Typo fixed; threshold changed to 100 |
-| `geeen` → `green` in images.ts & switch cases | All 5 re-exports and 5 switch cases corrected |
-| `slectedLocation` → `selectedLocation` (LocationInput) | Fixed prop name |
-| `useFindDurmPlaces` → `useFindDurumPlaces` | Renamed to match file name; all imports updated |
+| `node_modules/expo/AppEntry.js` unresolvable from workspace | `main: "index.ts"` + `registerRootComponent` |
+| API env path broke after move to `apps/api` | `config.ts` loads `../../../.env` (ts-node) |
+| `lucide-react-native` undeclared (was transitive) | Explicit dep in `@durum/expo` + `react-native-svg` peer |
+| lucide `stroke` prop type error | Icons use `stroke` (SvgProps), not `color` |
+| TS 6 deprecates `baseUrl` | Removed; `paths` entries are tsconfig-relative |
+| Root `.gitignore` `api/dist` no longer valid | Added `apps/api/dist`, `apps/*/dist`, `packages/*/dist` |
+| `.env*` pattern swallowed `.env.example` templates | Un-ignored with `!.env.example` / `!**/.env.example` |
 
 ## Known Issues (still outstanding)
 - API keys baked via `.env`/prebuild — move to EAS secrets for release builds.
-- iOS untested (Xcode 26.2 toolchain now compatible with SDK 57).
-- `api/` backend has its own `package.json` — express etc. can be upgraded independently.
-- `expo-doctor` reports the "non-CNG" warning because native dirs (`android/`, `ios/`) are committed; config lives in `app.config.js` and must be re-applied via `expo prebuild` (or `npm run clean`).
-
-## When Editing
-- Keep Tamagui components for UI (`Stack`, `XStack`, `YStack`, `Button`, `H1`, `Input`, `ListItem`, etc.).
-- Use `StyleSheet` only where necessary (map styles, absolute positioning tricks).
-- Prefer `useCallback` for handlers passed to markers/buttons.
-- Add `__DEV__` mocks when introducing new API calls.
-- If touching map markers, test both open/closed/unknown `opening_hours` states.
+- iOS untested (native dirs regenerate fine, but no device/emulator verification).
+- Web bundle ~860 kB (mostly Tamagui) — code-split if it matters.
+- `expo-doctor` non-CNG warning is expected (native dirs regenerated from `app.config.js`).
