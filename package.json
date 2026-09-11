@@ -20,7 +20,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "android:release": "npx expo run:android --variant release",
-    "api": "cd api && npm run dev",
+    "api": "turbo run dev --filter=@durum/api",
     "ts:check": "tsc"
   },
   "dependencies": {
