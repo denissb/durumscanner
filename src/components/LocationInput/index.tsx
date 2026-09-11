@@ -1,6 +1,15 @@
+import { Keyboard, ScrollView, TextInput } from "react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TextInput } from "react-native";
-import { Button, Input, YGroup, ListItem, YStack } from "tamagui";
+import {
+  Button,
+  Input,
+  ListItem,
+  Spinner,
+  Text,
+  XStack,
+  YGroup,
+  YStack,
+} from "tamagui";
 
 import { apiRequest } from "../../services/api";
 import {
@@ -46,48 +55,12 @@ type Props = {
   onLocationSelected: (selectedLocation: LocationObject | null) => void;
 };
 
-function ListItems({
-  places,
-  onPlaceSelected,
-}: {
-  places: AutocompletePlace[];
-  onPlaceSelected: (placeId: string) => void;
-}) {
-  return (
-    <YGroup
-      alignSelf="center"
-      size="$1"
-      marginTop="$2"
-      borderWidth={1}
-      borderColor="$borderColor"
-      style={{
-        position: "absolute",
-        elevation: 10,
-        zIndex: 10,
-        width: "100%",
-        top: 45,
-      }}
-    >
-      {places.map((place) => (
-        <YGroup.Item key={place.placeId}>
-          <ListItem
-            pressStyle={{ backgroundColor: "$backgroundPress" }}
-            size="$2"
-            subTitle={place.secondaryText}
-            onPress={() => onPlaceSelected(place.placeId)}
-          >
-            {place.primaryText}
-          </ListItem>
-        </YGroup.Item>
-      ))}
-    </YGroup>
-  );
-}
-
 export default function LocationInput({ onLocationSelected }: Props) {
   const textInputRef = useRef<TextInput>(null);
   const [inputValue, setInputValue] = useState("");
   const [results, setResults] = useState<AutocompletePlace[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -98,8 +71,9 @@ export default function LocationInput({ onLocationSelected }: Props) {
     };
   }, []);
 
-  const onChangeText = useCallback(async (text: string) => {
+  const onChangeText = useCallback((text: string) => {
     setInputValue(text);
+    setHasSearched(false);
 
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
@@ -108,26 +82,36 @@ export default function LocationInput({ onLocationSelected }: Props) {
     if (!text) {
       textInputRef.current?.clear();
       setResults([]);
+      setLoading(false);
       return;
     }
 
     if (text.length < 3) {
+      setResults([]);
+      setLoading(false);
       return;
     }
 
     debounceRef.current = setTimeout(async () => {
+      setLoading(true);
       try {
-        const data = await apiRequest<AutocompleteResponse>("/places/autocomplete", {
-          params: { input: text },
-        });
+        const data = await apiRequest<AutocompleteResponse>(
+          "/places/autocomplete",
+          {
+            params: { input: text },
+          }
+        );
 
         if (data.status !== "OK" && data.status !== "ZERO_RESULTS") {
-          throw new Error(`Autocomplete error: ${data.status} — ${data.error_message || ""}`);
+          throw new Error(
+            `Autocomplete error: ${data.status} — ${data.error_message || ""}`
+          );
         }
 
         const places = (data.predictions || []).map((p) => ({
           placeId: p.place_id,
-          primaryText: p.structured_formatting?.main_text || p.description,
+          primaryText:
+            p.structured_formatting?.main_text || p.description,
           secondaryText: p.structured_formatting?.secondary_text || "",
           description: p.description,
         }));
@@ -136,28 +120,38 @@ export default function LocationInput({ onLocationSelected }: Props) {
       } catch (e) {
         console.error(e);
         setResults([]);
+      } finally {
+        setLoading(false);
+        setHasSearched(true);
       }
     }, 300);
   }, []);
 
   const clearInput = useCallback(() => {
+    Keyboard.dismiss();
     textInputRef.current?.clear();
     setResults([]);
+    setLoading(false);
+    setHasSearched(false);
     setInputValue("");
     onLocationSelected(null);
   }, [onLocationSelected]);
 
   const onPlaceSelected = useCallback(
     async (placeId: string) => {
+      Keyboard.dismiss();
+      setResults([]);
+      setLoading(false);
+      setHasSearched(false);
       try {
-        setResults([]);
-
         const data = await apiRequest<PlaceDetailsResponse>("/places/details", {
           params: { placeId },
         });
 
         if (data.status !== "OK") {
-          throw new Error(`Place details error: ${data.status} — ${data.error_message || ""}`);
+          throw new Error(
+            `Place details error: ${data.status} — ${data.error_message || ""}`
+          );
         }
 
         const { lat, lng } = data.result.geometry.location;
@@ -184,33 +178,125 @@ export default function LocationInput({ onLocationSelected }: Props) {
   );
 
   const onSubmitEditing = useCallback(() => {
+    Keyboard.dismiss();
     onPlaceSelected(results[0]?.placeId);
   }, [results, onPlaceSelected]);
 
+  const showDropdown =
+    inputValue.length >= 3 &&
+    (loading || results.length > 0 || hasSearched);
+
   return (
-    <YStack paddingTop={4}>
-      <Input
-        ref={textInputRef}
-        onChangeText={onChangeText}
-        onSubmitEditing={onSubmitEditing}
-        borderWidth={2}
-        placeholder="Enter location"
-        autoComplete="off"
-      />
-      <Button
-        size="$2"
-        aria-label="Clear"
-        style={{
-          position: "absolute",
-          right: 6,
-          top: 12,
-        }}
-        onPress={clearInput}
-      >
-        ✕
-      </Button>
-      {results.length > 0 && (
-        <ListItems places={results} onPlaceSelected={onPlaceSelected} />
+    <YStack position="relative" paddingTop={4}>
+      {/* Search input row */}
+      <XStack alignItems="center" position="relative">
+        <Text
+          position="absolute"
+          left={12}
+          zIndex={1}
+          fontSize={16}
+          color="$color10"
+          pointerEvents="none"
+        >
+          🔍
+        </Text>
+
+        <Input
+          ref={textInputRef}
+          flex={1}
+          height={44}
+          paddingLeft={40}
+          paddingRight={inputValue.length > 0 || loading ? 40 : 16}
+          borderWidth={2}
+          borderRadius="$4"
+          placeholder="Search location..."
+          placeholderTextColor="$color10"
+          autoComplete="off"
+          returnKeyType="search"
+          onChangeText={onChangeText}
+          onSubmitEditing={onSubmitEditing}
+        />
+
+        {inputValue.length > 0 && !loading && (
+          <Button
+            position="absolute"
+            right={4}
+            size="$2"
+            circular
+            chromeless
+            onPress={clearInput}
+          >
+            ✕
+          </Button>
+        )}
+
+        {loading && (
+          <YStack position="absolute" right={12}>
+            <Spinner size="small" color="$color10" />
+          </YStack>
+        )}
+      </XStack>
+
+      {/* Autocomplete dropdown */}
+      {showDropdown && (
+        <YStack
+          position="absolute"
+          top="100%"
+          left={0}
+          right={0}
+          marginTop="$1"
+          maxHeight={280}
+          backgroundColor="$background"
+          borderRadius="$4"
+          borderWidth={1}
+          borderColor="$borderColor"
+          overflow="hidden"
+          elevation={10}
+          zIndex={10}
+        >
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled
+            style={{ flex: 1 }}
+          >
+            {results.length > 0 ? (
+              <YGroup size="$1" borderRadius={0}>
+                {results.map((place) => (
+                  <YGroup.Item key={place.placeId}>
+                    <ListItem
+                      pressStyle={{ backgroundColor: "$backgroundPress" }}
+                      title={place.primaryText}
+                      subTitle={place.secondaryText}
+                      onPress={() => onPlaceSelected(place.placeId)}
+                      size="$2"
+                    />
+                  </YGroup.Item>
+                ))}
+              </YGroup>
+            ) : loading ? (
+              <YStack
+                alignItems="center"
+                justifyContent="center"
+                padding="$4"
+              >
+                <Spinner size="small" color="$color10" />
+                <Text marginTop="$2" fontSize={14} color="$color10">
+                  Searching...
+                </Text>
+              </YStack>
+            ) : (
+              <YStack
+                alignItems="center"
+                justifyContent="center"
+                padding="$4"
+              >
+                <Text fontSize={14} color="$color10">
+                  No places found
+                </Text>
+              </YStack>
+            )}
+          </ScrollView>
+        </YStack>
       )}
     </YStack>
   );
