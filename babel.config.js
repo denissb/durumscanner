@@ -3,8 +3,14 @@ module.exports = function (api) {
   return {
     presets: ["babel-preset-expo"],
     plugins: [
-      // optional, only if you ever use process.env
-      "transform-inline-environment-variables",
+      // Only inline the env vars we actually need at runtime.
+      // Do NOT glob all env vars — that stomps on Expo's internal process.env.EXPO_OS.
+      [
+        "transform-inline-environment-variables",
+        {
+          include: ["API_BASE_URL", "API_KEY", "GOOGLE_WEB_MAPS_API_KEY"],
+        },
+      ],
       // NOTE: this is optional, you don't *need* the compiler
       [
         "@tamagui/babel-plugin",

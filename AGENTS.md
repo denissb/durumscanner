@@ -78,13 +78,19 @@ App.tsx                  # Entry point — renders AppContainer
 | Variable | Purpose | Where Used |
 |----------|---------|------------|
 | `GOOGLE_MAPS_ANDROID_API_KEY` / `GOOGLE_MAPS_IOS_API_KEY` | Native Maps SDK keys baked at prebuild | `app.config.js` via `react-native-maps` plugin |
+| `GOOGLE_MAPS_API_KEY` | Google Places REST API key consumed by the backend proxy | `api/src/config.ts` |
 | `API_BASE_URL` / `API_KEY` | Local API proxy config (inlined via babel `transform-inline-environment-variables`) | `src/const.ts` |
+
+**Android emulator networking:** `API_BASE_URL` must use `http://10.0.2.2:3001/api` (the emulator's alias for the host loopback) instead of `localhost`.
 
 **⚠️ Security note:** `app.config.js` reads Maps keys from `.env` at prebuild time. In `__DEV__` the places API is mocked.
 
 ## Running the App
 ```bash
-# Android (primary)
+# 1. Start the backend API proxy (required for autocomplete + places search)
+npm run api
+
+# 2. In another terminal, start the Android app
 npm run android
 # or release variant
 npm run android:release
@@ -104,6 +110,10 @@ npm run ios
 ## Fixed Issues (ai-work branch)
 | Issue | Fix |
 |-------|-----|
+| `process.env` Babel plugin inlined ALL env vars, breaking `EXPO_OS` | Restricted `transform-inline-environment-variables` to only `API_BASE_URL`, `API_KEY`, `GOOGLE_WEB_MAPS_API_KEY` |
+| `localhost:3001` unreachable on Android emulator | `API_BASE_URL` switched to `10.0.2.2:3001`; documented in env table |
+| `api/src/config.ts` loaded `.env` from wrong relative path (`../.env`) | Fixed to `../../.env` so backend reads root `.env` |
+| `.env` missing `GOOGLE_MAPS_API_KEY` required by backend | Added alongside existing web/Android/iOS keys |
 | Catch block logged `error` state instead of `err` | Now logs `err`; wraps non-Error values |
 | `findBest` sort inverted for missing ratings | Uses `(a.rating ?? 0)` / `(b.rating ?? 0)` descending |
 | `onOpenInMapsPress` could crash on missing place | Guarded with `if (!place) return;` |

@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 import path from 'path';
 
-dotenv.config({ path: path.join(__dirname, '../.env') });
+dotenv.config({ path: path.join(__dirname, '../../.env') });
 
 if (!process.env.GOOGLE_MAPS_API_KEY) {
   throw new Error('GOOGLE_MAPS_API_KEY is required');

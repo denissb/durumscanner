@@ -10,6 +10,7 @@
     "android:release": "npx expo run:android --variant release",
     "lint": "eslint ./src",
     "lint:fix": "eslint ./src --fix",
+    "api": "cd api && npm run dev",
     "clean": "expo prebuild --clean"
   },
   "dependencies": {
