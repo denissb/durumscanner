@@ -8,6 +8,7 @@ import {
 } from "@durum/shared";
 
 import { apiRequest } from "../api";
+import { useMocks } from "../const";
 
 /**
  * Web equivalent of the Expo useFindDurumPlaces hook (same behavior,
@@ -30,7 +31,7 @@ const useFindDurumPlaces = (currentLocation: Pick<LocationObject, "latitude" | "
         setLoading(true);
         setError(null);
 
-        if (import.meta.env.DEV) {
+        if (useMocks) {
           setPlaces(defaultLocationMock.results);
           return;
         }

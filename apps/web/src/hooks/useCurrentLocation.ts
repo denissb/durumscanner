@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 
 import { DEFAULT_DELTAS, type LocationObject } from "@durum/shared";
 
+import { useMocks } from "../const";
+
 /**
  * Web equivalent of the Expo useCurrentLocation hook.
  * Uses the browser Geolocation API. In dev, uses a hardcoded mock location
@@ -40,7 +42,7 @@ const useCurrentLocation = () => {
       return;
     }
 
-    if (import.meta.env.DEV) {
+    if (useMocks) {
       setLocation({
         latitude: 37.4087456,
         longitude: -122.0232455,

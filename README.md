@@ -46,15 +46,21 @@ Create env files from the examples (`cp` each one):
 | `apps/expo/.env` | Expo vars: `API_BASE_URL`, `API_KEY`, native Maps keys |
 | `apps/web/.env` | Web vars: `VITE_API_BASE_URL`, `VITE_API_KEY`, `VITE_GOOGLE_MAPS_API_KEY` |
 
-### Running everything
+### Running the web app — dev vs production mode
 
 ```bash
-yarn dev:api     # Express API  → http://localhost:3001 (health: /health)
-yarn dev:expo    # Metro bundler → press 'a' for Android emulator
-yarn dev:web     # Vite dev server → http://localhost:5173
+# Web — dev server (mocks ON, no backend needed)
+yarn dev:web                  # → http://localhost:5173
+
+# Web — dev server against the REAL backend (mocks OFF)
+yarn dev:api                  # backend must be running (http://localhost:3001)
+yarn dev:web:real             # → http://localhost:5173
+
+# Web — production mode (real APIs, baked build served via vite preview)
+yarn start:web                # type-checks, builds, serves → http://localhost:4173
 ```
 
-Run all three at once with `yarn dev` (Turborepo).
+Run all three clients at once with `yarn dev` (Turborepo).
 
 ### Native Android build (Expo)
 
@@ -87,6 +93,7 @@ yarn lint                         # eslint (where configured)
 | `API_BASE_URL` | `apps/expo/.env` | Backend URL. Android emulator must use `http://10.0.2.2:3001/api` |
 | `VITE_API_BASE_URL` | `apps/web/.env` | Backend URL from the browser (`http://localhost:3001/api`) |
 | `VITE_GOOGLE_MAPS_API_KEY` | `apps/web/.env` | Google Maps JavaScript API key (web-restricted) |
+| `VITE_USE_MOCKS` | `apps/web/.env.real` | Mock override: `false` → real APIs in dev server (see Dev Mocking) |
 
 ## API Endpoints
 
@@ -101,7 +108,17 @@ All `/api/*` routes require the `X-API-Key` header.
 
 In dev mode both clients skip real APIs:
 - **Expo** (`__DEV__`): mock location (Mountain View) + mock places from `@durum/shared` mocks.
-- **Web** (`import.meta.env.DEV`): same mock behavior.
+- **Web** (`useMocks` from `src/const.ts`): same mock behaviour.
+
+### Web: when are mocks used?
+
+| Mode | Command | Mocks |
+|------|---------|-------|
+| Vite dev server | `yarn dev:web` (`vite`) | ON — `import.meta.env.DEV` is `true` |
+| Vite dev server, real APIs | `yarn dev:web:real` (`vite --mode real`) | OFF — loads `.env.real` → `VITE_USE_MOCKS=false` |
+| Production build/preview | `yarn start:web` (`vite build` + `preview`) | OFF — `import.meta.env.DEV` is `false` |
+
+`VITE_USE_MOCKS` (in `apps/web/.env.real` or any env file) explicitly overrides the default. This lets you debug the real backend flow from a dev server (hot reload + real API data) without a full production build.
 
 ## Security Best Practices
 

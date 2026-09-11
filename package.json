@@ -11,6 +11,8 @@
     "dev:api": "turbo run dev --filter=@durum/api",
     "dev:expo": "turbo run dev --filter=@durum/expo",
     "dev:web": "turbo run dev --filter=@durum/web",
+    "dev:web:real": "turbo run dev:real --filter=@durum/web",
+    "start:web": "turbo run start --filter=@durum/web",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "start": "yarn workspace @durum/expo start",

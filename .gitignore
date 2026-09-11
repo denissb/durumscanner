@@ -44,6 +44,8 @@ yarn-error.*
 .env.*
 !.env.example
 !**/.env.example
+!.env.real
+!**/.env.real
 
 # Generated native files that bake API keys from .env at build time
 android/app/src/main/AndroidManifest.xml

@@ -74,6 +74,7 @@ apps/web/
 | `API_BASE_URL` | `apps/expo/.env` | `http://10.0.2.2:3001/api` on Android emulator |
 | `VITE_API_BASE_URL` | `apps/web/.env` | `http://localhost:3001/api` |
 | `VITE_GOOGLE_MAPS_API_KEY` | `apps/web/.env` | Web Maps JS key (referrer-restricted) |
+| `VITE_USE_MOCKS` | `apps/web/.env.real` | Overrides mock default; repo `.env.real` sets `false` for `dev:web:real` |
 
 Babel inlines only `API_BASE_URL`/`API_KEY`/`GOOGLE_WEB_MAPS_API_KEY` at bundle time
 (`apps/expo/babel.config.js`). Vite exposes only `VITE_*` vars to the browser.
@@ -87,15 +88,20 @@ yarn dev:api            # http://localhost:3001, health at /health
 yarn android            # expo run:android (dev build)
 yarn android:release
 
-# 3. Web
-yarn dev:web            # http://localhost:5173
+# 3. Web — two modes
+yarn dev:web            # dev server, mocks ON → http://localhost:5173
+
+yarn dev:api            # backend first (http://localhost:3001)
+yarn dev:web:real       # dev server, REAL APIs (via .env.real) → http://localhost:5173
+
+yarn start:web          # production mode: tsc + vite build + preview → http://localhost:4173
 
 # Type-check everything
 yarn turbo run ts:check
 ```
 
 ## Important Patterns & Gotchas
-1. **Dev mocking:** `__DEV__` (expo) / `import.meta.env.DEV` (web) skip real APIs and GPS. Mock data lives once in `packages/shared/src/mocks/default-location.ts`.
+1. **Dev mocking:** `__DEV__` (expo) / `useMocks` (web, from `src/const.ts`) skip real APIs and GPS. Mock data lives once in `packages/shared/src/mocks/default-location.ts`. `useMocks` defaults to `import.meta.env.DEV` (dev server → on, build → off) and can be overridden with `VITE_USE_MOCKS` (see `.env.real` → `yarn dev:web:real`).
 2. **Shared code lives in packages:** types (`Place`, `LocationObject`), rating/geo utils (`calculateRating`, `getRatingIconName`, `findClosest`, `findBest`, `getGoogleMapsUrl`) and the API client. Keep platform code (expo-location, geolocation, maps libs) in the apps.
 3. **Tamagui config is in `@durum/ui` (`packages/ui/src/tamagui.config.ts`).** The expo babel plugin and app code both import from there. Do not fork per-app configs.
 4. **Workspace packages export raw TS** (`"main": "./src/index.ts"`); Metro and Vite compile them. There are no dist builds.

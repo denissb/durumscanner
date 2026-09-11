@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:real": "vite --mode real",
+    "start": "tsc --noEmit && vite build && vite preview",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "ts:check": "tsc --noEmit"
