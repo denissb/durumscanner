@@ -39,6 +39,10 @@ const useCurrentLocation = () => {
   useEffect(() => {
     if (selectedLocation) {
       setLocation(selectedLocation);
+      // A picked search location supersedes any geolocation error (e.g. "User
+      // denied Geolocation") — otherwise the banner lingers and even overlaps
+      // the autocomplete dropdown while searching.
+      setErrorMsg(null);
       return;
     }
 

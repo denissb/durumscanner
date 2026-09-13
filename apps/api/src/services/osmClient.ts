@@ -7,7 +7,7 @@
 import https from 'https';
 
 const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
-const OVERPASS_TIMEOUT_SEC = 25;
+const OVERPASS_TIMEOUT_SEC = 8;
 
 export type OsmElement = {
   type: 'node' | 'way';

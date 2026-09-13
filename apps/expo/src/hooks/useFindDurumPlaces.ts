@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { NearbySearchResponse } from "@durum/api-client";
 import {
@@ -19,57 +19,89 @@ const useFindDurumPlaces = (
   const [error, setError] = useState<Error | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Monotonic token: the newest radius/location wins. A slow response from a
+  // previous slider position is dropped, so firing a new search (e.g. via the
+  // slider) can never be overwritten by an older one.
+  const requestTokenRef = useRef(0);
+  // Short debounce: each radius is its own backend cache key and cold misses
+  // are slow, so a quick swipe across the slider only searches the last value.
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
-    const fetchPlaces = async () => {
-      if (!currentLocation) {
-        return;
-      }
+    const token = ++requestTokenRef.current;
 
-      const { latitude, longitude } = currentLocation;
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
 
+    if (!currentLocation) {
+      setPlaces(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
+    const { latitude, longitude } = currentLocation;
+    setLoading(true);
+    setError(null);
+
+    const runSearch = async () => {
       try {
-        setLoading(true);
-        setError(null);
+        let nextPlaces: Place[];
 
         if (__DEV__) {
-          setPlaces(
-            defaultLocationMock.results.filter(
-              (place) =>
-                getDistanceTo(place, currentLocation) <= radiusKm * 1000,
-            ),
+          nextPlaces = defaultLocationMock.results.filter(
+            (place) =>
+              getDistanceTo(place, currentLocation) <= radiusKm * 1000,
           );
-          return;
+        } else {
+          const data = await apiRequest<NearbySearchResponse>(
+            "/places/nearby",
+            {
+              params: {
+                lat: String(latitude),
+                lng: String(longitude),
+                radius: String(radiusKm * 1000),
+              },
+            },
+          );
+
+          if (data.status !== "OK" && data.status !== "ZERO_RESULTS") {
+            throw new Error(
+              `Places API error: ${data.status} — ${data.error_message || ""}`,
+            );
+          }
+
+          nextPlaces = data.results || [];
         }
 
-        const data = await apiRequest<NearbySearchResponse>("/places/nearby", {
-          params: {
-            lat: String(latitude),
-            lng: String(longitude),
-            radius: String(radiusKm * 1000),
-          },
-        });
-
-        if (data.status !== "OK" && data.status !== "ZERO_RESULTS") {
-          throw new Error(`Places API error: ${data.status} — ${data.error_message || ""}`);
+        if (token !== requestTokenRef.current) {
+          return; // stale — a newer search superseded this one
         }
-
-        setPlaces(data.results || []);
+        setPlaces(nextPlaces);
       } catch (err) {
+        if (token !== requestTokenRef.current) {
+          return; // stale — a newer search superseded this one
+        }
         console.error(err);
         setError(err instanceof Error ? err : new Error(String(err)));
         setPlaces(null);
       } finally {
-        setLoading(false);
+        if (token === requestTokenRef.current) {
+          setLoading(false);
+        }
       }
     };
 
-    if (currentLocation) {
-      fetchPlaces();
-    } else {
-      setPlaces(null);
-      setError(null);
-      setLoading(false);
-    }
+    debounceRef.current = setTimeout(runSearch, 250);
+
+    return () => {
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+        debounceRef.current = null;
+      }
+    };
   }, [currentLocation?.latitude, currentLocation?.longitude, radiusKm]);
 
   return { places, error, loading };

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { getDistanceTo } from '@durum/shared';
 import { config } from '../config';
 import {
   getCachedNearby,
@@ -120,6 +121,16 @@ router.get('/nearby', async (req, res, next) => {
     // results still carry rating / user_ratings_total / reviews when known.
     results = results.map(enrichFromDetailsCache);
 
+    // Google's Nearby Search treats `radius` as a soft hint and can return
+    // places well beyond it (OSM honours it exactly). Hard-filter the merged
+    // set so the slider's "N km" really means "within N km", and the
+    // pre-warmed smaller-radius caches stay exact subsets.
+    results = results.filter(
+      (place) =>
+        getDistanceTo(place, { latitude: latNum, longitude: lngNum }) <=
+        radiusNum,
+    );
+
     const payload = {
       status: 'OK',
       results,
@@ -130,6 +141,25 @@ router.get('/nearby', async (req, res, next) => {
 
     // 4. Cache the merged result (same key shape as before)
     setCachedNearby(latNum, lngNum, radiusNum, SPICY_KEYWORDS, payload);
+
+    // The radius slider only stops at 1/2/3 km, and a smaller circle is always
+    // a subset of this response. Pre-warm those cache entries so sliding the
+    // slider afterwards is an instant cache hit instead of a fresh slow
+    // Overpass/Google round-trip.
+    for (const km of [3, 2, 1] as const) {
+      const meters = km * 1000;
+      if (meters >= radiusNum) {
+        continue;
+      }
+      const subset: typeof payload = {
+        ...payload,
+        results: payload.results.filter((place) =>
+          getDistanceTo(place, { latitude: latNum, longitude: lngNum }) <=
+          meters,
+        ),
+      };
+      setCachedNearby(latNum, lngNum, meters, SPICY_KEYWORDS, subset);
+    }
 
     res.setHeader('x-cache-status', 'MISS');
     res.setHeader('x-source', googleApiCalled ? 'hybrid' : 'osm');
