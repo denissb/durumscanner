@@ -480,20 +480,31 @@ export default function App() {
               backgroundColor="$background"
               borderTopWidth={1}
               borderTopColor="$borderColor"
+              borderTopLeftRadius={20}
+              borderTopRightRadius={20}
               elevation={14}
               style={{ zIndex: 26 }}
             >
-              <Button
-                alignSelf="center"
-                circular
-                chromeless
-                size="$2"
-                onPress={() => setSheetOpen(false)}
-                aria-label="Collapse results"
-                style={{ marginTop: -16 }}
+              <XStack
+                justifyContent="center"
+                paddingTop="$2"
+                paddingBottom="$1"
               >
-                <ChevronDown size={18} stroke={theme.color10.val} />
-              </Button>
+                <Button
+                  onPress={() => setSheetOpen(false)}
+                  aria-label="Close dropdown"
+                  height={36}
+                  paddingHorizontal="$3"
+                  borderRadius={18}
+                  backgroundColor="$blue9"
+                  pressStyle={{ backgroundColor: "$blue10" }}
+                  icon={<ChevronDown size={16} stroke="white" />}
+                >
+                  <Text fontSize={13} fontWeight={600} color="white">
+                    Close dropdown
+                  </Text>
+                </Button>
+              </XStack>
               <YStack flex={1} marginTop="$0.5">
                 {resultsPanel}
               </YStack>
