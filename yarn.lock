@@ -828,6 +828,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@durum/api@workspace:apps/api"
   dependencies:
+    "@durum/shared": "workspace:*"
     "@types/better-sqlite3": ^9.6.0
     "@types/cors": ^2.8.17
     "@types/express": ^4.17.21

@@ -1,4 +1,4 @@
-import type { Place } from "@durum/shared";
+import type { Place, Review } from "@durum/shared";
 
 /** Google Places Nearby Search response shape (proxied by the backend). */
 export type NearbySearchResponse = {
@@ -31,6 +31,12 @@ export type PlaceDetailsResponse = {
       };
     };
     formatted_address: string;
+    name?: string;
+    vicinity?: string;
+    rating?: number;
+    user_ratings_total?: number;
+    /** Up to 5 reviews, when Google provides them for this place. */
+    reviews?: Review[];
   };
   status: string;
   error_message?: string;

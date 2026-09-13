@@ -1,3 +1,5 @@
+import type { Review } from '@durum/shared';
+
 import type { OsmElement } from './osmClient';
 
 /**
@@ -21,6 +23,7 @@ export type NearbyPlace = {
   vicinity?: string;
   rating?: number;
   user_ratings_total?: number;
+  reviews: Review[];
   price_level?: number;
   opening_hours?: { open_now: boolean };
   business_status?: string;
@@ -74,6 +77,7 @@ export function mapOsmElementToPlace(element: OsmElement): NearbyPlace | null {
     types,
     vicinity,
     photos: [],
+    reviews: [],
     business_status: 'OPERATIONAL',
   };
 }

@@ -15,6 +15,41 @@ const GOOGLE_PLACES_BASE = 'https://maps.googleapis.com/maps/api/place';
 
 const SPICY_KEYWORDS = '(durum) or (kebab) or (shawarma) or (doner) or (pita)';
 
+type CachedDetailsResult = {
+  rating?: number;
+  user_ratings_total?: number;
+  reviews?: NearbyPlace['reviews'];
+};
+
+function isDetailsPayload(value: unknown): value is { result?: CachedDetailsResult } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as Record<string, unknown>).result === 'object'
+  );
+}
+
+/**
+ * Overlay rating + reviews already known from a cached /details response.
+ * The nearby search payload never includes individual reviews, and OSM records
+ * have no ratings at all — both live in Place Details. This never issues new
+ * upstream requests, so the endpoint stays fast (cache-only enrichment).
+ */
+function enrichFromDetailsCache(place: NearbyPlace): NearbyPlace {
+  const cached = getCachedPlaceDetails(place.place_id);
+  if (!isDetailsPayload(cached)) {
+    return place;
+  }
+
+  const details = cached.result ?? {};
+  return {
+    ...place,
+    rating: details.rating ?? place.rating,
+    user_ratings_total: details.user_ratings_total ?? place.user_ratings_total,
+    reviews: details.reviews ?? place.reviews,
+  };
+}
+
 router.get('/nearby', async (req, res, next) => {
   try {
     const { lat, lng, radius = '7000' } = req.query;
@@ -74,6 +109,11 @@ router.get('/nearby', async (req, res, next) => {
 
       results = mergePlaces(osmPlaces, googlePlaces);
     }
+
+    // Individual reviews (and OSM ratings) only exist in Place Details, not in
+    // the nearby search response. Enrich from the warm details cache so the
+    // results still carry rating / user_ratings_total / reviews when known.
+    results = results.map(enrichFromDetailsCache);
 
     const payload = {
       status: 'OK',
@@ -135,6 +175,7 @@ router.get('/details', async (req, res, next) => {
           name: 'OpenStreetMap place',
           // Minimal fields so the client doesn't crash
           geometry: { location: { lat: 0, lng: 0 } },
+          reviews: [],
         },
         html_attributions: ['OpenStreetMap contributors'],
       });

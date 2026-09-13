@@ -96,7 +96,7 @@ export function mergePlaces(
       // so that /details and Google Maps deep-linking still work.
       merged[matchedIndex] = enrichWithGoogle(merged[matchedIndex], gp);
     } else {
-      merged.push(gp);
+      merged.push({ ...gp, reviews: gp.reviews ?? [] });
     }
   }
 
@@ -109,6 +109,7 @@ function enrichWithGoogle(osm: NearbyPlace, google: NearbyPlace): NearbyPlace {
     place_id: google.place_id,
     rating: google.rating,
     user_ratings_total: google.user_ratings_total,
+    reviews: google.reviews ?? [],
     photos: google.photos,
     price_level: google.price_level,
     opening_hours: google.opening_hours,

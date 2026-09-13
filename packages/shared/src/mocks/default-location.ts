@@ -30,6 +30,7 @@ export default {
       scope: "GOOGLE",
       types: ["restaurant", "food", "point_of_interest", "establishment"],
       user_ratings_total: 312,
+      reviews: [],
       vicinity: "123 Castro Street, Mountain View",
     },
     {
@@ -62,6 +63,7 @@ export default {
       scope: "GOOGLE",
       types: ["restaurant", "food", "point_of_interest", "establishment"],
       user_ratings_total: 87,
+      reviews: [],
       vicinity: "456 El Camino Real, Mountain View",
     },
     {
@@ -94,6 +96,7 @@ export default {
       scope: "GOOGLE",
       types: ["restaurant", "food", "point_of_interest", "establishment"],
       user_ratings_total: 210,
+      reviews: [],
       vicinity: "789 Villa Street, Mountain View",
     },
     {
@@ -126,6 +129,7 @@ export default {
       scope: "GOOGLE",
       types: ["restaurant", "food", "point_of_interest", "establishment"],
       user_ratings_total: 45,
+      reviews: [],
       vicinity: "210 West El Camino Real, Mountain View",
     },
     {
@@ -158,6 +162,7 @@ export default {
       scope: "GOOGLE",
       types: ["meal_takeaway", "food", "point_of_interest", "establishment"],
       user_ratings_total: 156,
+      reviews: [],
       vicinity: "500 El Camino Real, Palo Alto",
     },
     {
@@ -190,6 +195,7 @@ export default {
       scope: "GOOGLE",
       types: ["restaurant", "food", "point_of_interest", "establishment"],
       user_ratings_total: 520,
+      reviews: [],
       vicinity: "890 West El Camino Real, Mountain View",
     },
     {
@@ -222,6 +228,7 @@ export default {
       scope: "GOOGLE",
       types: ["restaurant", "food", "point_of_interest", "establishment"],
       user_ratings_total: 30,
+      reviews: [],
       vicinity: "75 Fairchild Drive, Mountain View",
     },
     {
@@ -254,6 +261,7 @@ export default {
       scope: "GOOGLE",
       types: ["restaurant", "food", "point_of_interest", "establishment"],
       user_ratings_total: 890,
+      reviews: [],
       vicinity: "340 Mathilda Avenue, Sunnyvale",
     },
   ],
