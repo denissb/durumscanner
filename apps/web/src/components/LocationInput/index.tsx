@@ -183,6 +183,7 @@ export default function LocationInput({
           paddingRight={40}
           borderWidth={2}
           borderRadius="$4"
+          fontSize={16}
           placeholder="Search location..."
           placeholderTextColor="$color10"
           autoComplete="off"

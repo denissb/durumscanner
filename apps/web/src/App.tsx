@@ -257,7 +257,6 @@ export default function App() {
 
   const showResultsPill =
     !isWide &&
-    !focusedPlace &&
     (loading || searchError || places !== null);
 
   const resultsPanel = (
@@ -304,8 +303,8 @@ export default function App() {
         </XStack>
 
         {/* Search radius slider (1 / 2 / 3 km) */}
-        <XStack alignItems="center" gap="$2" paddingTop="$1">
-          <Text fontSize={13} color="$color10">
+        <XStack alignItems="center" gap="$3" paddingTop="$2" paddingBottom="$2">
+          <Text fontSize={16} color="$color10">
             Search radius
           </Text>
           <Slider
@@ -332,7 +331,7 @@ export default function App() {
               backgroundColor="#ffffff"
             />
           </Slider>
-          <Text fontSize={13} color="$color" fontWeight={600}>
+          <Text fontSize={16} color="$color" fontWeight={600}>
             {radiusKm} km
           </Text>
         </XStack>
@@ -416,8 +415,9 @@ export default function App() {
             </YStack>
           )}
 
-          {/* Focused place detail card — tooltip anchored above the marker */}
-          {focusedPlace && tooltip && !animating && (
+          {/* Focused place detail card — tooltip anchored above the marker.
+              Hidden while the results sheet covers the map on mobile. */}
+          {focusedPlace && tooltip && !animating && !sheetOpen && (
             <PlaceTooltip
               place={focusedPlace}
               location={location}
@@ -433,9 +433,9 @@ export default function App() {
               position="absolute"
               bottom={16}
               zIndex={25}
-              height={40}
-              paddingHorizontal="$3"
-              borderRadius={20}
+              height={48}
+              paddingHorizontal="$5"
+              borderRadius={24}
               backgroundColor="$background"
               borderWidth={1}
               borderColor="$borderColor"
@@ -445,15 +445,15 @@ export default function App() {
               pressStyle={{ backgroundColor: "$backgroundPress" }}
               style={{ left: "50%", transform: "translateX(-50%)" }}
             >
-              <XStack alignItems="center" gap="$1.5">
+              <XStack alignItems="center" gap="$2">
                 {loading ? (
                   <Spinner size="small" color="$blue10" />
                 ) : searchError ? (
-                  <TriangleAlert size={15} stroke={theme.red10.val} />
+                  <TriangleAlert size={20} stroke={theme.red10.val} />
                 ) : (
-                  <Navigation size={15} stroke={theme.blue10.val} />
+                  <Navigation size={20} stroke={theme.blue10.val} />
                 )}
-                <Text fontSize={13.5} fontWeight={600} color="$color">
+                <Text fontSize={16} fontWeight={700} color="$color">
                   {loading
                     ? "Searching…"
                     : searchError
@@ -461,9 +461,9 @@ export default function App() {
                       : `${places!.length} result${places!.length === 1 ? "" : "s"}`}
                 </Text>
                 {sheetOpen ? (
-                  <ChevronDown size={16} stroke={theme.color10.val} />
+                  <ChevronDown size={20} stroke={theme.color10.val} />
                 ) : (
-                  <ChevronUp size={16} stroke={theme.color10.val} />
+                  <ChevronUp size={20} stroke={theme.color10.val} />
                 )}
               </XStack>
             </Button>
@@ -493,17 +493,15 @@ export default function App() {
                 <Button
                   onPress={() => setSheetOpen(false)}
                   aria-label="Close dropdown"
-                  height={36}
-                  paddingHorizontal="$3"
-                  borderRadius={18}
-                  backgroundColor="$blue9"
-                  pressStyle={{ backgroundColor: "$blue10" }}
-                  icon={<ChevronDown size={16} stroke="white" />}
-                >
-                  <Text fontSize={13} fontWeight={600} color="white">
-                    Close dropdown
-                  </Text>
-                </Button>
+                  chromeless
+                  circular
+                  size="$2.5"
+                  pressStyle={{ backgroundColor: "$backgroundPress" }}
+                  hoverStyle={{ backgroundColor: "$backgroundPress" }}
+                  icon={
+                    <ChevronDown size={24} stroke="white" strokeWidth={2.5} />
+                  }
+                />
               </XStack>
               <YStack flex={1} marginTop="$0.5">
                 {resultsPanel}
