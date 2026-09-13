@@ -4,7 +4,7 @@
  * Values are in kilometers; the backend accepts meters (radius = km * 1000).
  * Single source of truth so the two UIs can never fork their option lists.
  */
-export const SEARCH_RADIUS_KM = [3, 5] as const;
+export const SEARCH_RADIUS_KM = [1, 2, 3] as const;
 
 export type SearchRadiusKm = (typeof SEARCH_RADIUS_KM)[number];
 
@@ -12,9 +12,10 @@ export type SearchRadiusKm = (typeof SEARCH_RADIUS_KM)[number];
 export const DEFAULT_RADIUS_KM: SearchRadiusKm = 3;
 
 /**
- * The other radius in the pair (3 ⇄ 5). Keeps the single toggle mapping in
- * one place so the two UIs can't drift.
+ * Cycle to the next radius in the sequence (1 → 2 → 3 → 1).
+ * Still exported in case any UI wants a quick-toggle button alongside the slider.
  */
 export function toggleSearchRadius(radiusKm: SearchRadiusKm): SearchRadiusKm {
-  return radiusKm === 3 ? 5 : 3;
+  const idx = SEARCH_RADIUS_KM.indexOf(radiusKm);
+  return SEARCH_RADIUS_KM[(idx + 1) % SEARCH_RADIUS_KM.length];
 }

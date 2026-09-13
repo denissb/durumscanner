@@ -5,13 +5,13 @@ import {
   Button,
   H4,
   Spinner,
-  Switch,
   Text,
   XStack,
   YStack,
   useMedia,
   useTheme,
 } from "tamagui";
+import { Slider } from "@tamagui/slider";
 
 import {
   DEFAULT_RADIUS_KM,
@@ -19,7 +19,6 @@ import {
   getGoogleMapsUrl,
   type LocationObject,
   type Place,
-  toggleSearchRadius,
   type SearchRadiusKm,
 } from "@durum/shared";
 
@@ -304,27 +303,29 @@ export default function App() {
           />
         </XStack>
 
-        {/* Search radius toggle (3 / 5 km) */}
+        {/* Search radius slider (1 / 2 / 3 km) */}
         <XStack alignItems="center" gap="$2" paddingTop="$1">
           <Text fontSize={13} color="$color10">
             Search radius
           </Text>
-          <Text fontSize={13} color={radiusKm === 3 ? "$color" : "$color10"}>
-            3 km
-          </Text>
-          <Switch
+          <Slider
             size="$2"
-            checked={radiusKm === 5}
-            onCheckedChange={() =>
-              setRadiusKm((current) => toggleSearchRadius(current))
+            min={1}
+            max={3}
+            step={1}
+            value={[radiusKm]}
+            onValueChange={([v]) =>
+              setRadiusKm(v as SearchRadiusKm)
             }
-            activeStyle={{ backgroundColor: "$blue10" }}
-            aria-label={`Search radius ${radiusKm} kilometers`}
+            width={100}
           >
-            <Switch.Thumb transition="quick" />
-          </Switch>
-          <Text fontSize={13} color={radiusKm === 5 ? "$color" : "$color10"}>
-            5 km
+            <Slider.Track>
+              <Slider.TrackActive />
+            </Slider.Track>
+            <Slider.Thumb />
+          </Slider>
+          <Text fontSize={13} color="$color" fontWeight={600}>
+            {radiusKm} km
           </Text>
         </XStack>
       </YStack>

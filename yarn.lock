@@ -857,6 +857,7 @@ __metadata:
     "@tamagui/font-inter": ^2.7.7
     "@tamagui/react-native-media-driver": ^2.7.7
     "@tamagui/shorthands": ^2.7.7
+    "@tamagui/slider": ^2.7.7
     "@tamagui/themes": ^2.7.7
     "@types/react": ~19.2.0
     babel-plugin-transform-inline-environment-variables: ^0.4.4
@@ -920,6 +921,7 @@ __metadata:
     "@durum/ui": "workspace:*"
     "@react-google-maps/api": ^2.20.8
     "@tamagui/font-inter": ^2.7.7
+    "@tamagui/slider": ^2.7.7
     "@types/google.maps": ^3.66.2
     "@types/react": ~19.2.0
     "@types/react-dom": ~19.2.0
@@ -3670,7 +3672,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tamagui/slider@npm:2.7.7":
+"@tamagui/slider@npm:2.7.7, @tamagui/slider@npm:^2.7.7":
   version: 2.7.7
   resolution: "@tamagui/slider@npm:2.7.7"
   dependencies:
