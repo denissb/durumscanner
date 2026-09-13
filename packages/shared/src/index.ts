@@ -1,3 +1,4 @@
+export * from "./const/search";
 export * from "./types/place";
 export * from "./types/location";
 export * from "./utils/rating";

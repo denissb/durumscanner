@@ -3,8 +3,10 @@ import { useEffect, useState } from "react";
 import type { NearbySearchResponse } from "@durum/api-client";
 import {
   defaultLocationMock,
+  getDistanceTo,
   type LocationObject,
   type Place,
+  type SearchRadiusKm,
 } from "@durum/shared";
 
 import { apiRequest } from "../api";
@@ -14,7 +16,10 @@ import { useMocks } from "../const";
  * Web equivalent of the Expo useFindDurumPlaces hook (same behavior,
  * uses Vite's dev flag instead of __DEV__).
  */
-const useFindDurumPlaces = (currentLocation: Pick<LocationObject, "latitude" | "longitude"> | null) => {
+const useFindDurumPlaces = (
+  currentLocation: Pick<LocationObject, "latitude" | "longitude"> | null,
+  radiusKm: SearchRadiusKm,
+) => {
   const [places, setPlaces] = useState<Place[] | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [loading, setLoading] = useState(false);
@@ -32,7 +37,12 @@ const useFindDurumPlaces = (currentLocation: Pick<LocationObject, "latitude" | "
         setError(null);
 
         if (useMocks) {
-          setPlaces(defaultLocationMock.results);
+          setPlaces(
+            defaultLocationMock.results.filter(
+              (place) =>
+                getDistanceTo(place, currentLocation) <= radiusKm * 1000,
+            ),
+          );
           return;
         }
 
@@ -40,6 +50,7 @@ const useFindDurumPlaces = (currentLocation: Pick<LocationObject, "latitude" | "
           params: {
             lat: String(latitude),
             lng: String(longitude),
+            radius: String(radiusKm * 1000),
           },
         });
 
@@ -64,7 +75,7 @@ const useFindDurumPlaces = (currentLocation: Pick<LocationObject, "latitude" | "
       setError(null);
       setLoading(false);
     }
-  }, [currentLocation?.latitude, currentLocation?.longitude]);
+  }, [currentLocation?.latitude, currentLocation?.longitude, radiusKm]);
 
   return { places, error, loading };
 };

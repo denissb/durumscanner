@@ -16,15 +16,20 @@ import {
   YStack,
   Button,
   Spinner,
+  Switch,
+  Text,
 } from "tamagui";
 
 import { config } from "@durum/ui";
 import {
   DEFAULT_DELTAS,
+  DEFAULT_RADIUS_KM,
   findBest as getBestPlace,
   findClosest as getNearestPlace,
   type LocationObject,
   type Place,
+  toggleSearchRadius,
+  type SearchRadiusKm,
 } from "@durum/shared";
 
 import LocationInput from "../../components/LocationInput";
@@ -50,7 +55,11 @@ export default function App() {
   }, [loaded]);
 
   const { location, setSelectedLocation, errorMsg } = useCurrentLocation();
-  const { places, error: placesError, loading } = useFindDurumPlaces(location);
+  const [radiusKm, setRadiusKm] = useState<SearchRadiusKm>(DEFAULT_RADIUS_KM);
+  const { places, error: placesError, loading } = useFindDurumPlaces(
+    location,
+    radiusKm,
+  );
 
   useEffect(() => {
     if (location && mapRef.current !== null) {
@@ -156,6 +165,28 @@ export default function App() {
         >
           <H1 alignSelf="center">DurumScanner</H1>
           <LocationInput onLocationSelected={onLocationSelected} />
+
+          {/* Search radius toggle (3 / 5 km) */}
+          <XStack alignItems="center" justifyContent="center" marginTop="$1">
+            <Text fontSize={14} color={radiusKm === 3 ? "$color" : "$color10"}>
+              3 km
+            </Text>
+            <Switch
+              marginHorizontal="$2.5"
+              size="$2"
+              checked={radiusKm === 5}
+              onCheckedChange={() =>
+                setRadiusKm((current) => toggleSearchRadius(current))
+              }
+              activeStyle={{ backgroundColor: "$blue10" }}
+              accessibilityLabel={`Search radius ${radiusKm} kilometers`}
+            >
+              <Switch.Thumb transition="quick" />
+            </Switch>
+            <Text fontSize={14} color={radiusKm === 5 ? "$color" : "$color10"}>
+              5 km
+            </Text>
+          </XStack>
         </YStack>
         <Map
           ref={mapRef}

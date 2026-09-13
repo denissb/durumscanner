@@ -5,6 +5,7 @@ import {
   Button,
   H4,
   Spinner,
+  Switch,
   Text,
   XStack,
   YStack,
@@ -13,10 +14,13 @@ import {
 } from "tamagui";
 
 import {
+  DEFAULT_RADIUS_KM,
   getDistanceTo,
   getGoogleMapsUrl,
   type LocationObject,
   type Place,
+  toggleSearchRadius,
+  type SearchRadiusKm,
 } from "@durum/shared";
 
 import LocationInput from "./components/LocationInput";
@@ -82,6 +86,7 @@ export default function App() {
   const [animating, setAnimating] = useState(false);
   const [hoveredPlaceId, setHoveredPlaceId] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>("nearest");
+  const [radiusKm, setRadiusKm] = useState<SearchRadiusKm>(DEFAULT_RADIUS_KM);
   const [center, setCenter] = useState<google.maps.LatLngLiteral | undefined>(
     undefined,
   );
@@ -94,7 +99,10 @@ export default function App() {
 
   const { location, setSelectedLocation, errorMsg, refresh } =
     useCurrentLocation();
-  const { places, error: placesError, loading } = useFindDurumPlaces(location);
+  const { places, error: placesError, loading } = useFindDurumPlaces(
+    location,
+    radiusKm,
+  );
 
   const focusedPlace =
     places?.find((place) => place.place_id === focusedPlaceId) ?? null;
@@ -294,6 +302,30 @@ export default function App() {
             onLocationSelected={onLocationSelected}
             onUseMyLocation={onUseMyLocation}
           />
+        </XStack>
+
+        {/* Search radius toggle (3 / 5 km) */}
+        <XStack alignItems="center" gap="$2" paddingTop="$1">
+          <Text fontSize={13} color="$color10">
+            Search radius
+          </Text>
+          <Text fontSize={13} color={radiusKm === 3 ? "$color" : "$color10"}>
+            3 km
+          </Text>
+          <Switch
+            size="$2"
+            checked={radiusKm === 5}
+            onCheckedChange={() =>
+              setRadiusKm((current) => toggleSearchRadius(current))
+            }
+            activeStyle={{ backgroundColor: "$blue10" }}
+            aria-label={`Search radius ${radiusKm} kilometers`}
+          >
+            <Switch.Thumb transition="quick" />
+          </Switch>
+          <Text fontSize={13} color={radiusKm === 5 ? "$color" : "$color10"}>
+            5 km
+          </Text>
         </XStack>
       </YStack>
 

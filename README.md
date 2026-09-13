@@ -7,7 +7,7 @@ _iOS implementation is not tested_
 
 ## Features
 
-- Searches in a 7 km radius from the given search location
+- Searches in a selectable 3 / 5 km radius (default 3 km) from the given search location
 - Provides quick access to open found places in google maps (can be tweaked to support different map integrations)
 - Finds the best and closest durum place in search location
 - Two clients sharing the same logic: **Expo (Android/iOS)** and **Web**

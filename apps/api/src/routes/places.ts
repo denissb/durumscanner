@@ -68,6 +68,11 @@ router.get('/nearby', async (req, res, next) => {
       return;
     }
 
+    if (Number.isNaN(radiusNum) || radiusNum <= 0) {
+      res.status(400).json({ error: 'radius must be a positive number of meters' });
+      return;
+    }
+
     // 1. Try cache
     const cached = getCachedNearby(latNum, lngNum, radiusNum, SPICY_KEYWORDS);
     if (cached) {
