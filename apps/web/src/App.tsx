@@ -284,7 +284,7 @@ export default function App() {
         paddingHorizontal={12}
         backgroundColor="$background"
         elevation={10}
-        style={{ zIndex: 10 }}
+        style={{ zIndex: 30 }}
       >
         <XStack alignItems="center" gap="$4">
           <XStack alignItems="center" gap="$1.5" aria-label="DurumScanner">
@@ -319,10 +319,18 @@ export default function App() {
             }
             width={100}
           >
-            <Slider.Track>
-              <Slider.TrackActive />
+            {/* @tamagui/slider 2.7.7 resolves its internal $background tokens to
+                the light palette on web (and ships no border-radius on the thumb),
+                so the parts are styled explicitly for the dark theme. */}
+            <Slider.Track backgroundColor="#3a3a3a">
+              <Slider.TrackActive backgroundColor="#ffffff" />
             </Slider.Track>
-            <Slider.Thumb />
+            <Slider.Thumb
+              size="$1.5"
+              borderRadius={999}
+              borderWidth={0}
+              backgroundColor="#ffffff"
+            />
           </Slider>
           <Text fontSize={13} color="$color" fontWeight={600}>
             {radiusKm} km

@@ -181,10 +181,18 @@ export default function App() {
               }
               width={100}
             >
-              <Slider.Track>
-                <Slider.TrackActive />
+              {/* @tamagui/slider 2.7.7 renders its thumb as an unrounded square
+                  with light-theme tokens on web; style the parts explicitly so
+                  both platforms get a dark-theme slider. */}
+              <Slider.Track backgroundColor="#3a3a3a">
+                <Slider.TrackActive backgroundColor="#ffffff" />
               </Slider.Track>
-              <Slider.Thumb />
+              <Slider.Thumb
+                size="$1.5"
+                borderRadius={999}
+                borderWidth={0}
+                backgroundColor="#ffffff"
+              />
             </Slider>
             <Text fontSize={14} color="$color" fontWeight={600}>
               {radiusKm} km
