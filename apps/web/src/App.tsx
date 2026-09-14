@@ -17,8 +17,8 @@ import {
   DEFAULT_RADIUS_KM,
   findBest,
   findClosest,
-  getDistanceTo,
   getGoogleMapsUrl,
+  sortPlaces,
   type LocationObject,
   type Place,
   type SearchRadiusKm,
@@ -250,20 +250,7 @@ export default function App() {
     if (!places || !location) {
       return [];
     }
-    const sorted = [...places];
-    if (sortMode === "nearest") {
-      sorted.sort(
-        (a, b) => getDistanceTo(a, location) - getDistanceTo(b, location),
-      );
-    } else {
-      sorted.sort(
-        (a, b) =>
-          (b.rating ?? 0) - (a.rating ?? 0) ||
-          (b.user_ratings_total ?? 0) - (a.user_ratings_total ?? 0) ||
-          getDistanceTo(a, location) - getDistanceTo(b, location),
-      );
-    }
-    return sorted;
+    return sortPlaces(places, location, sortMode);
   }, [places, location, sortMode]);
 
   const onLocationSelected = useCallback((loc: LocationObject | null) => {

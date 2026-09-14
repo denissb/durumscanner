@@ -9,11 +9,17 @@ import {
   useTheme,
 } from "tamagui";
 
-import { getDistanceTo, NO_DURUMS_MESSAGE, type LocationObject, type Place } from "@durum/shared";
+import {
+  getDistanceTo,
+  NO_DURUMS_MESSAGE,
+  type LocationObject,
+  type Place,
+  type SortMode,
+} from "@durum/shared";
 
 import PlaceRow from "./PlaceRow";
 
-export type SortMode = "nearest" | "best";
+export type { SortMode };
 
 type Props = {
   /** Places already sorted by the parent according to `sortMode`. */

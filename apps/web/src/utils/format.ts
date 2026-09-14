@@ -1,20 +1,6 @@
 /**
- * Format a haversine distance (meters) as a compact, human-readable string.
+ * Display formatters live in @durum/shared so the native results list renders
+ * distances/prices identically. Keep this file as a stable re-export for
+ * existing web imports.
  */
-export function formatDistance(meters: number): string {
-  if (meters < 1000) {
-    return `${Math.round(meters)} m`;
-  }
-  return `${(meters / 1000).toFixed(1)} km`;
-}
-
-/**
- * Price level (1-4 from the Places API) → "$$" style glyphs.
- * Level 0 / undefined means "no price info".
- */
-export function formatPriceLevel(priceLevel: number | undefined): string {
-  if (!priceLevel || priceLevel < 1 || priceLevel > 4) {
-    return "";
-  }
-  return "$".repeat(priceLevel);
-}
+export { formatDistance, formatPriceLevel } from "@durum/shared";

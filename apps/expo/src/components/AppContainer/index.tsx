@@ -1,6 +1,6 @@
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
-import React, { useEffect, useCallback, useRef, useState } from "react";
+import React, { useEffect, useCallback, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 // this provides some helpful reset styles to ensure a more consistent look
 // only import this from your web app, not native
@@ -28,14 +28,17 @@ import {
   SEARCHING_MESSAGE,
   findBest as getBestPlace,
   findClosest as getNearestPlace,
+  sortPlaces,
   type LocationObject,
   type Place,
   type SearchRadiusKm,
+  type SortMode,
 } from "@durum/shared";
 
 import LocationInput from "../../components/LocationInput";
 import Map from "../../components/Map";
 import Places from "../../components/Map/Places";
+import ResultsSheet from "../../components/ResultsSheet";
 import useCurrentLocation from "../../hooks/useCurrentLocation";
 import useFindDurumPlaces from "../../hooks/useFindDurumPlaces";
 
@@ -62,6 +65,28 @@ export default function App() {
     radiusKm,
   );
 
+  // Results list (bottom sheet) — mirrors the web results panel. It opens
+  // automatically once a search lands and never blocks the map (the sheet
+  // only covers the bottom 70% and only while it is open).
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sortMode, setSortMode] = useState<SortMode>("nearest");
+
+  const sortedPlaces = useMemo<Place[]>(() => {
+    if (!places || !location) {
+      return [];
+    }
+    return sortPlaces(places, location, sortMode);
+  }, [places, location, sortMode]);
+
+  // After a search completes with results, surface the list automatically.
+  const prevLoadingRef = useRef(loading);
+  useEffect(() => {
+    if (prevLoadingRef.current && !loading && places && places.length > 0) {
+      setSheetOpen(true);
+    }
+    prevLoadingRef.current = loading;
+  }, [loading, places]);
+
   useEffect(() => {
     if (location && mapRef.current !== null) {
       mapRef.current.animateToRegion(location);
@@ -79,6 +104,18 @@ export default function App() {
   const onPlacePress = useCallback((place: Place) => {
     setFocusedPlaceId(place.place_id);
   }, []);
+
+  // Sheet row tap: same focus behaviour as a marker tap, then close the sheet
+  // and pan the map to the place so its callout is visible.
+  const onSheetPlacePress = useCallback((place: Place) => {
+    onPlacePress(place);
+    setSheetOpen(false);
+    mapRef.current?.animateToRegion({
+      latitude: place.geometry.location.lat,
+      longitude: place.geometry.location.lng,
+      ...DEFAULT_DELTAS,
+    });
+  }, [onPlacePress, mapRef]);
 
   const onOpenInMapsPress = useCallback(() => {
     const place = places?.find((place) => place.place_id === focusedPlaceId);
@@ -303,6 +340,49 @@ export default function App() {
               </Button>
             )}
           </XStack>
+        )}
+        {/* Results-list open pill — floating above the quick controls, opens
+            the bottom sheet. Non-blocking: the map stays fully interactive. */}
+        {places && places.length > 0 && !sheetOpen && (
+          <YStack
+            position="absolute"
+            left={0}
+            right={0}
+            bottom={Math.max(insets.bottom, 8) + 72}
+            alignItems="center"
+            pointerEvents="box-none"
+            zIndex={25}
+          >
+            <Button
+              height={40}
+              paddingHorizontal="$4"
+              borderRadius={20}
+              backgroundColor="$background"
+              borderWidth={1}
+              borderColor="$borderColor"
+              elevation={8}
+              onPress={() => setSheetOpen(true)}
+              aria-label="Show results"
+              pressStyle={{ backgroundColor: "$backgroundPress" }}
+            >
+              <Text fontSize={15} fontWeight={700} color="$color">
+                {sortedPlaces.length} result{sortedPlaces.length === 1 ? "" : "s"}
+              </Text>
+            </Button>
+          </YStack>
+        )}
+        {sheetOpen && (
+          <ResultsSheet
+            places={sortedPlaces}
+            location={location}
+            focusedPlaceId={focusedPlaceId}
+            loading={loading}
+            hasLocation={location !== null}
+            sortMode={sortMode}
+            onSortModeChange={setSortMode}
+            onPlacePress={onSheetPlacePress}
+            onClose={() => setSheetOpen(false)}
+          />
         )}
         {places && !places.length && (
           <YStack

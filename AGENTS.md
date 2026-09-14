@@ -52,6 +52,7 @@ apps/expo/
     LocationInput/           # autocomplete search bar (debounced)
     Map/                     # native MapView wrapper
     Map/Places/              # markers + star icons + callouts
+    ResultsSheet/            # bottom results list (rows, stars, sort, empty state)
   assets/app/*.png           # star-rating icons (green var = <100 reviews)
 
 apps/web/
@@ -90,6 +91,12 @@ yarn dev:api            # http://localhost:3001, health at /health
 # 2. Mobile (another terminal / or `yarn dev:expo`)
 yarn android            # expo run:android (dev build)
 yarn android:release
+
+> Results render identically across clients: native shows a bottom results
+> sheet (auto-opens after a search, Nearest/Top-rated sort, rows with rating /
+> distance / open state), web shows the sidebar/sheet panel. Quick map actions
+> (Closest 🚶 / Best ⭐ / Open 🗺) exist on both. Loading is always non-blocking
+> (compact pill + skeleton — never a full-screen overlay that hides the map).
 
 # 3. Web — two modes
 yarn dev:web            # dev server, mocks ON → http://localhost:5173

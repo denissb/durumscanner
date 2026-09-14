@@ -68,3 +68,36 @@ export function findBest(places: Place[]): Place | null {
 
   return sorted[0] ?? null;
 }
+
+/**
+ * Result list sorting modes shared by the web and native results lists.
+ * “nearest” sorts by haversine distance to the search origin; “best” sorts
+ * by rating (ties broken by review count, then distance).
+ */
+export type SortMode = "nearest" | "best";
+
+/**
+ * Pure helper: a copy of `places` ordered by the given sort mode. Mirrors the
+ * web results panel and the native results sheet so ordering never forks
+ * between clients.
+ */
+export function sortPlaces(
+  places: Place[],
+  location: Coordinates,
+  mode: SortMode
+): Place[] {
+  const sorted = [...places];
+  if (mode === "nearest") {
+    sorted.sort(
+      (a, b) => getDistanceTo(a, location) - getDistanceTo(b, location)
+    );
+  } else {
+    sorted.sort(
+      (a, b) =>
+        (b.rating ?? 0) - (a.rating ?? 0) ||
+        (b.user_ratings_total ?? 0) - (a.user_ratings_total ?? 0) ||
+        getDistanceTo(a, location) - getDistanceTo(b, location)
+    );
+  }
+  return sorted;
+}
