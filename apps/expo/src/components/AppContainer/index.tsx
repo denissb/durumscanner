@@ -7,6 +7,7 @@ import { StyleSheet, View } from "react-native";
 // import '@tamagui/core/reset.css'
 import { showLocation } from "react-native-map-link" ;
 import type MapView from "react-native-maps";
+import { ChevronUp, Navigation, TriangleAlert } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   TamaguiProvider,
@@ -17,6 +18,7 @@ import {
   Button,
   Spinner,
   Text,
+  useTheme,
 } from "tamagui";
 import { Slider } from "@tamagui/slider";
 
@@ -49,6 +51,7 @@ export default function App() {
   });
 
   const mapRef = useRef<MapView>(null);
+  const theme = useTheme();
   const [focusedPlaceId, setFocusedPlaceId] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
 
@@ -65,9 +68,9 @@ export default function App() {
     radiusKm,
   );
 
-  // Results list (bottom sheet) — mirrors the web results panel. It opens
-  // automatically once a search lands and never blocks the map (the sheet
-  // only covers the bottom 70% and only while it is open).
+  // Results list (bottom sheet) — mirrors the web results panel. Starts
+  // collapsed; the web-style results button next to the bottom controls opens
+  // it. The sheet covers only the bottom 70% and only while it is open.
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>("nearest");
 
@@ -77,15 +80,6 @@ export default function App() {
     }
     return sortPlaces(places, location, sortMode);
   }, [places, location, sortMode]);
-
-  // After a search completes with results, surface the list automatically.
-  const prevLoadingRef = useRef(loading);
-  useEffect(() => {
-    if (prevLoadingRef.current && !loading && places && places.length > 0) {
-      setSheetOpen(true);
-    }
-    prevLoadingRef.current = loading;
-  }, [loading, places]);
 
   useEffect(() => {
     if (location && mapRef.current !== null) {
@@ -327,7 +321,7 @@ export default function App() {
           </YStack>
         )}
         {places && places.length > 0 && (
-          <XStack style={[styles.controls, { bottom: Math.max(insets.bottom, 8) + 10 }]} flexWrap="wrap">
+          <XStack style={[styles.controls, { bottom: Math.max(insets.bottom, 8) + 10 }]} flexWrap="wrap" alignItems="center">
             <Button style={styles.button} onPress={findClosest}>
               Closest 🚶
             </Button>
@@ -339,37 +333,36 @@ export default function App() {
                 Open 🗺
               </Button>
             )}
-          </XStack>
-        )}
-        {/* Results-list open pill — floating above the quick controls, opens
-            the bottom sheet. Non-blocking: the map stays fully interactive. */}
-        {places && places.length > 0 && !sheetOpen && (
-          <YStack
-            position="absolute"
-            left={0}
-            right={0}
-            bottom={Math.max(insets.bottom, 8) + 72}
-            alignItems="center"
-            pointerEvents="box-none"
-            zIndex={25}
-          >
+            {/* Results pill — web-style (icon + count, toggles the sheet),
+                shown next to the bottom controls. */}
             <Button
-              height={40}
-              paddingHorizontal="$4"
-              borderRadius={20}
+              style={styles.button}
+              height={46}
+              paddingHorizontal="$3"
+              borderRadius={23}
               backgroundColor="$background"
               borderWidth={1}
               borderColor="$borderColor"
               elevation={8}
-              onPress={() => setSheetOpen(true)}
+              onPress={() => setSheetOpen((open) => !open)}
               aria-label="Show results"
               pressStyle={{ backgroundColor: "$backgroundPress" }}
             >
-              <Text fontSize={15} fontWeight={700} color="$color">
-                {sortedPlaces.length} result{sortedPlaces.length === 1 ? "" : "s"}
-              </Text>
+              <XStack alignItems="center" gap="$1.5">
+                {loading ? (
+                  <Spinner size="small" color="$blue10" />
+                ) : placesError ? (
+                  <TriangleAlert size={16} stroke={theme.red10.val} />
+                ) : (
+                  <Navigation size={16} stroke={theme.blue10.val} />
+                )}
+                <Text fontSize={15} fontWeight={700} color="$color">
+                  {sortedPlaces.length}
+                </Text>
+                <ChevronUp size={16} stroke={theme.color10.val} />
+              </XStack>
             </Button>
-          </YStack>
+          </XStack>
         )}
         {sheetOpen && (
           <ResultsSheet
