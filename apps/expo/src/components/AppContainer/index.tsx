@@ -166,7 +166,13 @@ export default function App() {
           <LocationInput onLocationSelected={onLocationSelected} />
 
           {/* Search radius slider (1 / 2 / 3 km) */}
-          <XStack alignItems="center" justifyContent="center" gap="$2" marginTop="$1">
+          <XStack
+            alignItems="center"
+            justifyContent="center"
+            gap="$3"
+            marginTop="$2"
+            marginBottom="$2"
+          >
             <Text fontSize={13} color="$color10">
               Search radius
             </Text>
