@@ -44,6 +44,82 @@ import ResultsSheet from "../../components/ResultsSheet";
 import useCurrentLocation from "../../hooks/useCurrentLocation";
 import useFindDurumPlaces from "../../hooks/useFindDurumPlaces";
 
+type BottomControlsProps = {
+  count: number;
+  loading: boolean;
+  hasError: boolean;
+  showOpen: boolean;
+  bottom: number;
+  onFindClosest: () => void;
+  onFindBest: () => void;
+  onOpenInMaps: () => void;
+  onToggleResults: () => void;
+};
+
+/**
+ * Bottom quick actions (Closest/Best/Open) + the web-style results pill.
+ * Must run inside the TamaguiProvider (AppContainer creates it in-tree), so
+ * it safely uses useTheme() for the lucide icon colors.
+ */
+function BottomControls({
+  count,
+  loading,
+  hasError,
+  showOpen,
+  bottom,
+  onFindClosest,
+  onFindBest,
+  onOpenInMaps,
+  onToggleResults,
+}: BottomControlsProps) {
+  const theme = useTheme();
+
+  return (
+    <XStack style={[styles.controls, { bottom }]} flexWrap="wrap" alignItems="center">
+      <Button style={styles.button} onPress={onFindClosest}>
+        Closest 🚶
+      </Button>
+      <Button style={styles.button} onPress={onFindBest}>
+        Best ⭐
+      </Button>
+      {showOpen && (
+        <Button style={styles.button} onPress={onOpenInMaps}>
+          Open 🗺
+        </Button>
+      )}
+      {/* Results pill — web-style (icon + count, toggles the sheet), shown
+          next to the bottom controls. */}
+      <Button
+        style={styles.button}
+        height={44}
+        paddingHorizontal="$3"
+        borderRadius={22}
+        backgroundColor="$background"
+        borderWidth={1}
+        borderColor="$borderColor"
+        elevation={8}
+        onPress={onToggleResults}
+        pressStyle={{ backgroundColor: "$backgroundPress" }}
+        aria-label="Show results"
+      >
+        <XStack alignItems="center" gap="$1.5">
+          {loading ? (
+            <Spinner size="small" color="$blue10" />
+          ) : hasError ? (
+            <TriangleAlert size={16} stroke={theme.red10.val} />
+          ) : (
+            <Navigation size={16} stroke={theme.blue10.val} />
+          )}
+          <Text fontSize={15} fontWeight={700} color="$color">
+            {count}
+          </Text>
+          <ChevronUp size={16} stroke={theme.color10.val} />
+        </XStack>
+      </Button>
+    </XStack>
+  );
+}
+
 export default function App() {
   const [loaded] = useFonts({
     Inter: require("@tamagui/font-inter/otf/Inter-Medium.otf"),
@@ -51,7 +127,6 @@ export default function App() {
   });
 
   const mapRef = useRef<MapView>(null);
-  const theme = useTheme();
   const [focusedPlaceId, setFocusedPlaceId] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
 
@@ -321,48 +396,17 @@ export default function App() {
           </YStack>
         )}
         {places && places.length > 0 && (
-          <XStack style={[styles.controls, { bottom: Math.max(insets.bottom, 8) + 10 }]} flexWrap="wrap" alignItems="center">
-            <Button style={styles.button} onPress={findClosest}>
-              Closest 🚶
-            </Button>
-            <Button style={styles.button} onPress={findBest}>
-              Best ⭐
-            </Button>
-            {focusedPlaceId && (
-              <Button style={styles.button} onPress={onOpenInMapsPress}>
-                Open 🗺
-              </Button>
-            )}
-            {/* Results pill — web-style (icon + count, toggles the sheet),
-                shown next to the bottom controls. */}
-            <Button
-              style={styles.button}
-              height={46}
-              paddingHorizontal="$3"
-              borderRadius={23}
-              backgroundColor="$background"
-              borderWidth={1}
-              borderColor="$borderColor"
-              elevation={8}
-              onPress={() => setSheetOpen((open) => !open)}
-              aria-label="Show results"
-              pressStyle={{ backgroundColor: "$backgroundPress" }}
-            >
-              <XStack alignItems="center" gap="$1.5">
-                {loading ? (
-                  <Spinner size="small" color="$blue10" />
-                ) : placesError ? (
-                  <TriangleAlert size={16} stroke={theme.red10.val} />
-                ) : (
-                  <Navigation size={16} stroke={theme.blue10.val} />
-                )}
-                <Text fontSize={15} fontWeight={700} color="$color">
-                  {sortedPlaces.length}
-                </Text>
-                <ChevronUp size={16} stroke={theme.color10.val} />
-              </XStack>
-            </Button>
-          </XStack>
+          <BottomControls
+            count={sortedPlaces.length}
+            loading={loading}
+            hasError={placesError !== null}
+            showOpen={focusedPlaceId !== null}
+            bottom={Math.max(insets.bottom, 8) + 10}
+            onFindClosest={findClosest}
+            onFindBest={findBest}
+            onOpenInMaps={onOpenInMapsPress}
+            onToggleResults={() => setSheetOpen((open) => !open)}
+          />
         )}
         {sheetOpen && (
           <ResultsSheet
