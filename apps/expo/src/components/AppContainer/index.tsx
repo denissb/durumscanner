@@ -24,6 +24,8 @@ import { config } from "@durum/ui";
 import {
   DEFAULT_DELTAS,
   DEFAULT_RADIUS_KM,
+  NO_DURUMS_MESSAGE,
+  SEARCHING_MESSAGE,
   findBest as getBestPlace,
   findClosest as getNearestPlace,
   type LocationObject,
@@ -232,15 +234,33 @@ export default function App() {
           </>
         </Map>
 
-        {/* Loading overlay */}
+        {/* Loading indicator — compact, non-blocking pill. Keeps the map and
+            all controls interactive while results load (no translucent
+            full-screen overlay). */}
         {loading && (
           <YStack
-            style={styles.overlay}
+            position="absolute"
+            left={0}
+            right={0}
+            top="40%"
             alignItems="center"
-            justifyContent="center"
+            zIndex={20}
+            pointerEvents="none"
           >
-            <Spinner size="large" color="$blue10" />
-            <H4 style={{ marginTop: 8 }}>Searching for durum... 🥙</H4>
+            <YStack
+              alignItems="center"
+              gap={8}
+              paddingHorizontal={16}
+              paddingVertical={10}
+              borderRadius={12}
+              backgroundColor="rgba(250,250,250,0.92)"
+              elevation={6}
+            >
+              <H4 fontSize={15} fontWeight={600} color="#111">
+                {SEARCHING_MESSAGE}
+              </H4>
+              <Spinner size="small" color="$blue10" />
+            </YStack>
           </YStack>
         )}
 
@@ -290,7 +310,7 @@ export default function App() {
             padding={14}
             backgroundColor="$background"
           >
-            <H4 alignSelf="center">No durums in your area 🙁</H4>
+            <H4 alignSelf="center">{NO_DURUMS_MESSAGE}</H4>
           </YStack>
         )}
     </View>

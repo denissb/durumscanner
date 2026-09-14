@@ -15,6 +15,8 @@ import { Slider } from "@tamagui/slider";
 
 import {
   DEFAULT_RADIUS_KM,
+  findBest,
+  findClosest,
   getDistanceTo,
   getGoogleMapsUrl,
   type LocationObject,
@@ -221,6 +223,29 @@ export default function App() {
     window.open(getGoogleMapsUrl(focusedPlace), "_blank", "noopener,noreferrer");
   }, [focusedPlace]);
 
+  // Native quick actions: fly the map to the closest / best place (mirrors the
+  // Expo app's Closest/Best/Open buttons). Same focus + pan behaviour as
+  // tapping a marker.
+  const onFindClosest = useCallback(() => {
+    if (!location || !places?.length) {
+      return;
+    }
+    const nearest = findClosest(places, location);
+    if (nearest) {
+      onPlacePress(nearest);
+    }
+  }, [places, location, onPlacePress]);
+
+  const onFindBest = useCallback(() => {
+    if (!places?.length) {
+      return;
+    }
+    const best = findBest(places);
+    if (best) {
+      onPlacePress(best);
+    }
+  }, [places, onPlacePress]);
+
   const sortedPlaces = useMemo<Place[]>(() => {
     if (!places || !location) {
       return [];
@@ -258,6 +283,9 @@ export default function App() {
   const showResultsPill =
     !isWide &&
     (loading || searchError || places !== null);
+
+  const showQuickActions =
+    (places?.length ?? 0) > 0 && (isWide || !sheetOpen);
 
   const resultsPanel = (
     <ResultsPanel
@@ -425,6 +453,73 @@ export default function App() {
               containerSize={tooltip.container}
               onClose={onCloseDetails}
             />
+          )}
+
+          {/* Native-style quick actions: Closest / Best / Open. Hidden behind
+              the mobile results sheet while it is open. */}
+          {showQuickActions && (
+            <YStack
+              position="absolute"
+              left={0}
+              right={0}
+              bottom={isWide ? 16 : 76}
+              alignItems="center"
+              pointerEvents="box-none"
+              style={{ zIndex: 25 }}
+            >
+              <XStack gap="$2" alignItems="center" flexWrap="wrap" justifyContent="center">
+                <Button
+                  height={44}
+                  paddingHorizontal="$4"
+                  borderRadius={22}
+                  backgroundColor="$background"
+                  borderWidth={1}
+                  borderColor="$borderColor"
+                  elevation={6}
+                  pressStyle={{ backgroundColor: "$backgroundPress" }}
+                  onPress={onFindClosest}
+                  aria-label="Find the closest durum spot"
+                >
+                  <Text fontSize={16} fontWeight={600} color="$color">
+                    Closest 🚶
+                  </Text>
+                </Button>
+                <Button
+                  height={44}
+                  paddingHorizontal="$4"
+                  borderRadius={22}
+                  backgroundColor="$background"
+                  borderWidth={1}
+                  borderColor="$borderColor"
+                  elevation={6}
+                  pressStyle={{ backgroundColor: "$backgroundPress" }}
+                  onPress={onFindBest}
+                  aria-label="Find the highest rated durum spot"
+                >
+                  <Text fontSize={16} fontWeight={600} color="$color">
+                    Best ⭐
+                  </Text>
+                </Button>
+                {focusedPlace && (
+                  <Button
+                    height={44}
+                    paddingHorizontal="$4"
+                    borderRadius={22}
+                    backgroundColor="$background"
+                    borderWidth={1}
+                    borderColor="$borderColor"
+                    elevation={6}
+                    pressStyle={{ backgroundColor: "$backgroundPress" }}
+                    onPress={onOpenInMapsPress}
+                    aria-label={`Open ${focusedPlace.name} in Google Maps`}
+                  >
+                    <Text fontSize={16} fontWeight={600} color="$color">
+                      Open 🗺
+                    </Text>
+                  </Button>
+                )}
+              </XStack>
+            </YStack>
           )}
 
           {/* Mobile: results pill (opens the bottom sheet) */}

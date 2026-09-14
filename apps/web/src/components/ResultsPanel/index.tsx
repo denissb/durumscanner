@@ -9,7 +9,7 @@ import {
   useTheme,
 } from "tamagui";
 
-import { getDistanceTo, type LocationObject, type Place } from "@durum/shared";
+import { getDistanceTo, NO_DURUMS_MESSAGE, type LocationObject, type Place } from "@durum/shared";
 
 import PlaceRow from "./PlaceRow";
 
@@ -241,7 +241,7 @@ export default function ResultsPanel({
             gap="$2"
           >
             <Text fontSize={16} color="$color">
-              No durum spots here 🙁
+              {NO_DURUMS_MESSAGE}
             </Text>
             <Text fontSize={12.5} color="$color10" textAlign="center">
               Try a different search or zoom out on the map.

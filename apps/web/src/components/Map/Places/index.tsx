@@ -12,6 +12,22 @@ function getIconUrl(place: Place): string {
   return iconName ? `/app/${iconName}.png` : "/app/star.png";
 }
 
+/**
+ * Mirrors the native marker overlays: 🚫 on the icon when the place is
+ * reported closed, “?” when its open status is unknown. Rendered as a Google
+ * marker label so the same info appears on the web badges.
+ */
+function getOpenLabel(place: Place): google.maps.MarkerLabel | undefined {
+  const open = place.opening_hours?.open_now;
+  if (open === false) {
+    return { text: "🚫", fontSize: "13px" };
+  }
+  if (open === undefined) {
+    return { text: "?", color: "#ffffff", fontSize: "15px", fontWeight: "900" };
+  }
+  return undefined;
+}
+
 type Props = {
   places: Place[] | null;
   focusedPlace: Place | null;
@@ -61,6 +77,7 @@ const Places = ({
             }}
             title={place.name}
             icon={markerIcon(place, emphasized)}
+            label={getOpenLabel(place)}
             zIndex={emphasized ? 30 : 10}
             onClick={() => onPlacePress(place)}
             onMouseOver={() => onPlaceHover(place.place_id)}
