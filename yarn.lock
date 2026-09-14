@@ -819,6 +819,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@durum/api-client@workspace:packages/api-client"
   dependencies:
+    "@durum/places-service": "workspace:*"
     "@durum/shared": "workspace:*"
     typescript: ~6.0.3
   languageName: unknown
@@ -828,6 +829,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@durum/api@workspace:apps/api"
   dependencies:
+    "@durum/places-service": "workspace:*"
     "@durum/shared": "workspace:*"
     "@types/better-sqlite3": ^9.6.0
     "@types/cors": ^2.8.17
@@ -849,6 +851,7 @@ __metadata:
   dependencies:
     "@babel/core": ^7.20.0
     "@durum/api-client": "workspace:*"
+    "@durum/places-service": "workspace:*"
     "@durum/shared": "workspace:*"
     "@durum/ui": "workspace:*"
     "@tamagui/animations-react-native": ^2.7.7
@@ -882,6 +885,15 @@ __metadata:
     react-native-safe-area-context: ~5.7.0
     react-native-svg: 15.15.4
     tamagui: ^2.7.7
+    typescript: ~6.0.3
+  languageName: unknown
+  linkType: soft
+
+"@durum/places-service@workspace:*, @durum/places-service@workspace:packages/places-service":
+  version: 0.0.0-use.local
+  resolution: "@durum/places-service@workspace:packages/places-service"
+  dependencies:
+    "@durum/shared": "workspace:*"
     typescript: ~6.0.3
   languageName: unknown
   linkType: soft

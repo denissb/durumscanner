@@ -20,9 +20,11 @@ apps/
   expo/    React Native / Expo mobile app (Tamagui + react-native-maps)
   web/     Vite + React web client (Tamagui + Google Maps JS API)
 packages/
-  shared/     Pure TS: Place/Location types, rating & geo utils, dev mocks
-  ui/         Shared Tamagui config (dark theme)
-  api-client/ Fetch-based API client factory for both frontends
+  shared/       Pure TS: Place/Location types, rating & geo utils, dev mocks
+  ui/           Shared Tamagui config (dark theme)
+  api-client/   Fetch-based API client factory for both frontends
+  places-service/ Framework-agnostic Places logic (Google + OSM + cache) used by
+                 the Express backend AND the embedded native build
 ```
 
 ```
@@ -30,7 +32,13 @@ packages/
 │ Mobile/Web  │─────▶│ DurumScanner │─────▶│ Google Places   │
 │ App         │      │ API (Node.js)│      │ API             │
 └─────────────┘      └──────────────┘      └─────────────────┘
-```
+
+  Embedded mode (native only, EMBEDDED_API=true):
+┌──────────────────────┐      ┌─────────────────┐
+│ Expo app calls       │─────▶│ Google Places   │
+│ @durum/places-service│      │ API + Overpass  │
+│ in-process (no HTTP) │      └─────────────────┘
+└──────────────────────┘
 
 ## Getting Started
 
@@ -74,6 +82,25 @@ yarn prebuild                     # regenerate android/ + ios/ after config chan
 > `expo prebuild --clean` (root `yarn prebuild`). Native Maps SDK keys are read
 > from `apps/expo/.env` at prebuild time via `app.config.js`.
 
+### Testing on a real Android device — embedded backend (no deployment)
+
+Normally the app needs the backend reachable from the device
+(`API_BASE_URL`, usually a LAN IP). Add a **build-time property** instead:
+
+```bash
+EMBEDDED_API=true yarn workspace @durum/expo android    # or root: yarn android:embedded
+EMBEDDED_API=true yarn workspace @durum/expo start      # or root: yarn start:embedded (Metro on device)
+```
+
+With `EMBEDDED_API=true` (from the command line or `apps/expo/.env`) the app:
+
+1. Skips HTTP entirely — `apiRequest` calls `@durum/places-service` **in-process**
+   (same code the backend serves, with an in-memory cache).
+2. Bakes `GOOGLE_MAPS_API_KEY` into the JS bundle (babel inlines it only when
+   the flag is on). `API_BASE_URL` is ignored.
+3. Uses real GPS + real data even in dev builds (`__DEV__ && !embeddedApi`
+   gates in the hooks).
+
 ### Type-checking & linting
 
 ```bash
@@ -90,7 +117,9 @@ yarn lint                         # eslint (where configured)
 | `GOOGLE_MAPS_API_KEY` | `.env` | **Server-only** Google Places key |
 | `GOOGLE_MAPS_ANDROID_API_KEY` | `.env` → `apps/expo/.env` | Native Android Maps key (prebuild) |
 | `GOOGLE_MAPS_IOS_API_KEY` | `.env` → `apps/expo/.env` | Native iOS Maps key (prebuild) |
-| `API_BASE_URL` | `apps/expo/.env` | Backend URL. Android emulator must use `http://10.0.2.2:3001/api` |
+| `API_BASE_URL` | `apps/expo/.env` | Backend URL. Android emulator must use `http://10.0.2.2:3001/api`. **Ignored when `EMBEDDED_API=true`** |
+| `EMBEDDED_API` | `apps/expo/.env` (or CLI) | Off by default. `true` runs the Places logic in-process and bakes `GOOGLE_MAPS_API_KEY` into the bundle for on-device testing without a deployed backend |
+| `GOOGLE_MAPS_API_KEY` | `.env`, `apps/expo/.env` | Server-only Google Places key. Inlined into the Expo bundle **only** when `EMBEDDED_API=true` |
 | `VITE_API_BASE_URL` | `apps/web/.env` | Backend URL from the browser (`http://localhost:3001/api`) |
 | `VITE_GOOGLE_MAPS_API_KEY` | `apps/web/.env` | Google Maps JavaScript API key (web-restricted) |
 | `VITE_USE_MOCKS` | `apps/web/.env.real` | Mock override: `false` → real APIs in dev server (see Dev Mocking) |
@@ -107,7 +136,7 @@ All `/api/*` routes require the `X-API-Key` header.
 ## Dev Mocking
 
 In dev mode both clients skip real APIs:
-- **Expo** (`__DEV__`): mock location (Mountain View) + mock places from `@durum/shared` mocks.
+- **Expo** (`__DEV__`): mock location (Mountain View) + mock places from `@durum/shared` mocks. With `EMBEDDED_API=true` the mocks are skipped (real GPS + in-process Places service) — see **Embedded backend** above.
 - **Web** (`useMocks` from `src/const.ts`): same mock behaviour.
 
 ### Web: when are mocks used?
@@ -128,6 +157,7 @@ Restrict every key in the [Google Cloud Console](https://console.cloud.google.co
 | Key Type | Restriction |
 |----------|-------------|
 | **Server key** (backend `GOOGLE_MAPS_API_KEY`) | Restrict by IP address of your server |
+| **Embedded key** (same `GOOGLE_MAPS_API_KEY` when `EMBEDDED_API=true`) | Restrict by Android package + signing certificate (`com.durumscanner.pro`) — see **Embedded backend** above. The key ships inside the APK, so never reuse a production IP-restricted server key for this mode |
 | **iOS key** (`GOOGLE_MAPS_IOS_API_KEY`) | Restrict by iOS bundle ID (`com.durumscanner.pro`) |
 | **Android key** (`GOOGLE_MAPS_ANDROID_API_KEY`) | Restrict by Android package + signing certificate (`com.durumscanner.pro`) |
 | **Web key** (`VITE_GOOGLE_MAPS_API_KEY`) | Restrict by HTTP referrers (your site) |

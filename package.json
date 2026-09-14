@@ -19,6 +19,8 @@
     "android": "yarn workspace @durum/expo android",
     "ios": "yarn workspace @durum/expo ios",
     "android:release": "yarn workspace @durum/expo android:release",
+    "android:embedded": "EMBEDDED_API=true yarn workspace @durum/expo android",
+    "start:embedded": "EMBEDDED_API=true yarn workspace @durum/expo start",
     "api": "turbo run dev --filter=@durum/api",
     "prebuild": "yarn workspace @durum/expo prebuild:clean"
   },

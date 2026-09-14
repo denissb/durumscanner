@@ -10,6 +10,7 @@ import {
 } from "@durum/shared";
 
 import { apiRequest } from "../api";
+import { embeddedApi } from "../const";
 
 const useFindDurumPlaces = (
   currentLocation: Pick<LocationObject, "latitude" | "longitude"> | null,
@@ -50,7 +51,10 @@ const useFindDurumPlaces = (
       try {
         let nextPlaces: Place[];
 
-        if (__DEV__) {
+        // Dev mocks apply only in plain dev builds. With EMBEDDED_API=true the
+        // app should exercise the real (in-process) Places service even in a
+        // dev build on a physical device.
+        if (__DEV__ && !embeddedApi) {
           nextPlaces = defaultLocationMock.results.filter(
             (place) =>
               getDistanceTo(place, currentLocation) <= radiusKm * 1000,

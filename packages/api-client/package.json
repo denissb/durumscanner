@@ -9,6 +9,7 @@
     "ts:check": "tsc --noEmit"
   },
   "dependencies": {
+    "@durum/places-service": "workspace:*",
     "@durum/shared": "workspace:*"
   },
   "devDependencies": {

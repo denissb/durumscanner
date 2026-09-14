@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import type { PlacesCache } from '@durum/places-service';
 import { db, purgeExpired } from '../db';
 
 /* ------------------------------------------------------------------ */
@@ -28,6 +29,13 @@ function roundCoord(n: number): string {
 /* ------------------------------------------------------------------ */
 /*  Nearby Search Cache                                                */
 /* ------------------------------------------------------------------ */
+
+export const cache: PlacesCache = {
+  getNearby: getCachedNearby,
+  setNearby: setCachedNearby,
+  getDetails: getCachedPlaceDetails,
+  setDetails: setCachedPlaceDetails,
+};
 
 export function getCachedNearby(
   lat: number,

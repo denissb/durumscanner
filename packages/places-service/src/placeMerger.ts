@@ -1,4 +1,4 @@
-import type { NearbyPlace } from './placeMapper';
+import type { NearbyPlace } from "./placeMapper";
 
 /** Two places within this distance (meters) are candidates for deduplication. */
 const DEDUP_DISTANCE_METERS = 50;
@@ -31,7 +31,7 @@ function haversineMeters(
 function normalizeName(name: string): string {
   return name
     .toLowerCase()
-    .replace(/[^a-z0-9\u00C0-\u024F]/g, '') // keep latin-1 and extended latin letters
+    .replace(/[^a-z0-9\u00C0-\u024F]/g, "") // keep latin-1 and extended latin letters
     .trim();
 }
 
@@ -73,7 +73,7 @@ export function mergePlaces(
     for (let i = 0; i < merged.length; i++) {
       const candidate = merged[i];
       // Only try to match against OSM-origin records (scope is a reliable marker)
-      if (candidate.scope !== 'OPEN_STREET_MAP') continue;
+      if (candidate.scope !== "OPEN_STREET_MAP") continue;
 
       const distance = haversineMeters(
         gLat,

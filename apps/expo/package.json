@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@durum/api-client": "workspace:*",
+    "@durum/places-service": "workspace:*",
     "@durum/shared": "workspace:*",
     "@durum/ui": "workspace:*",
     "@tamagui/animations-react-native": "^2.7.7",

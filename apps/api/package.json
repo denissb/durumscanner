@@ -10,6 +10,7 @@
     "ts:check": "tsc --noEmit"
   },
   "dependencies": {
+    "@durum/places-service": "workspace:*",
     "@durum/shared": "workspace:*",
     "better-sqlite3": "^13.0.3",
     "cors": "^2.8.5",

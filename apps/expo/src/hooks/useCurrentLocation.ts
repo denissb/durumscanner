@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 
 import { DEFAULT_DELTAS, type LocationObject } from "@durum/shared";
 
+import { embeddedApi } from "../const";
+
 const useCurrentLocation = () => {
   const [location, setLocation] = useState<LocationObject | null>(null);
   const [selectedLocation, setSelectedLocation] =
@@ -23,7 +25,9 @@ const useCurrentLocation = () => {
         return;
       }
 
-      if (__DEV__) {
+      // Dev mocks apply only in plain dev builds. With EMBEDDED_API=true the
+      // app should use the real GPS even in a dev build on a physical device.
+      if (__DEV__ && !embeddedApi) {
         setLocation({
           latitude: 37.4087456,
           longitude: -122.0232455,
@@ -66,7 +70,9 @@ const useCurrentLocation = () => {
       );
     }
 
-    if (!__DEV__) {
+    // Plain dev builds use the static mock location; embedded/real builds
+    // also keep the position watch running.
+    if (!__DEV__ || embeddedApi) {
       watchPosition();
     }
 
