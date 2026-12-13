@@ -3,10 +3,18 @@
 # dependencies
 node_modules/
 
+# Turborepo
+.turbo/
+
 # Expo
 .expo/
 dist/
 web-build/
+
+# Workspace builds
+apps/*/dist/
+apps/*/web-build/
+packages/*/dist/
 
 # Native
 *.orig.*
@@ -32,10 +40,30 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.*
+.env
+.env.*
+!.env.example
+!**/.env.example
+!.env.real
+!**/.env.real
+
+# Generated native files that bake API keys from .env at build time
+android/app/src/main/AndroidManifest.xml
+ios/DurumScanner/AppDelegate.mm
+ios/DurumScanner/Info.plist
 
 # typescript
 *.tsbuildinfo
+
+# Backend
+api/dist/
+api/.env
+apps/api/dist/
+apps/api/.env
+
+# Native dirs regenerated via expo prebuild
+apps/expo/android/
+apps/expo/ios/
 
 # Yarn
 .yarn/*
