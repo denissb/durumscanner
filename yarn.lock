@@ -859,6 +859,7 @@ __metadata:
     "@tamagui/config": ^2.7.7
     "@tamagui/font-inter": ^2.7.7
     "@tamagui/react-native-media-driver": ^2.7.7
+    "@tamagui/sheet": ^2.7.7
     "@tamagui/shorthands": ^2.7.7
     "@tamagui/slider": ^2.7.7
     "@tamagui/themes": ^2.7.7
@@ -3629,7 +3630,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tamagui/sheet@npm:2.7.7":
+"@tamagui/sheet@npm:2.7.7, @tamagui/sheet@npm:^2.7.7":
   version: 2.7.7
   resolution: "@tamagui/sheet@npm:2.7.7"
   dependencies:

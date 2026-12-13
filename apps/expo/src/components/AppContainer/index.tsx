@@ -1,28 +1,3 @@
-import { useFonts } from "expo-font";
-import { StatusBar } from "expo-status-bar";
-import React, { useEffect, useCallback, useMemo, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
-// this provides some helpful reset styles to ensure a more consistent look
-// only import this from your web app, not native
-// import '@tamagui/core/reset.css'
-import { showLocation } from "react-native-map-link" ;
-import type MapView from "react-native-maps";
-import { ChevronUp, Navigation, TriangleAlert } from "lucide-react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  TamaguiProvider,
-  H1,
-  H4,
-  XStack,
-  YStack,
-  Button,
-  Spinner,
-  Text,
-  useTheme,
-} from "tamagui";
-import { Slider } from "@tamagui/slider";
-
-import { config } from "@durum/ui";
 import {
   DEFAULT_DELTAS,
   DEFAULT_RADIUS_KM,
@@ -36,6 +11,36 @@ import {
   type SearchRadiusKm,
   type SortMode,
 } from "@durum/shared";
+import { config } from "@durum/ui";
+import { Slider } from "@tamagui/slider";
+import { useFonts } from "expo-font";
+import { StatusBar } from "expo-status-bar";
+import { ChevronUp, Navigation, TriangleAlert } from "lucide-react-native";
+import React, {
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { StyleSheet, View } from "react-native";
+// this provides some helpful reset styles to ensure a more consistent look
+// only import this from your web app, not native
+// import '@tamagui/core/reset.css'
+import { showLocation } from "react-native-map-link";
+import type MapView from "react-native-maps";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  TamaguiProvider,
+  H1,
+  H4,
+  XStack,
+  YStack,
+  Button,
+  Spinner,
+  Text,
+  useTheme,
+} from "tamagui";
 
 import LocationInput from "../../components/LocationInput";
 import Map from "../../components/Map";
@@ -75,25 +80,27 @@ function BottomControls({
   const theme = useTheme();
 
   return (
-    <XStack style={[styles.controls, { bottom }]} flexWrap="wrap" alignItems="center">
-      <Button style={styles.button} onPress={onFindClosest}>
-        Closest 🚶
-      </Button>
-      <Button style={styles.button} onPress={onFindBest}>
-        Best ⭐
-      </Button>
-      {showOpen && (
-        <Button style={styles.button} onPress={onOpenInMaps}>
-          Open 🗺
+    <YStack style={[styles.controls, { bottom }]} alignItems="center" gap="$2">
+      <XStack flexWrap="wrap" alignItems="center" justifyContent="center">
+        <Button style={styles.button} onPress={onFindClosest}>
+          Closest 🚶
         </Button>
-      )}
-      {/* Results pill — web-style (icon + count, toggles the sheet), shown
-          next to the bottom controls. */}
+        <Button style={styles.button} onPress={onFindBest}>
+          Best ⭐
+        </Button>
+        {showOpen && (
+          <Button style={styles.button} onPress={onOpenInMaps}>
+            Open 🗺
+          </Button>
+        )}
+      </XStack>
+      {/* Wide results pill below the action row, toggles the sheet. */}
       <Button
-        style={styles.button}
-        height={44}
-        paddingHorizontal="$3"
-        borderRadius={22}
+        alignSelf="center"
+        minWidth={220}
+        height={48}
+        paddingHorizontal="$5"
+        borderRadius={24}
         backgroundColor="$background"
         borderWidth={1}
         borderColor="$borderColor"
@@ -102,7 +109,7 @@ function BottomControls({
         pressStyle={{ backgroundColor: "$backgroundPress" }}
         aria-label="Show results"
       >
-        <XStack alignItems="center" gap="$1.5">
+        <XStack alignItems="center" gap="$1.5" justifyContent="center">
           {loading ? (
             <Spinner size="small" color="$blue10" />
           ) : hasError ? (
@@ -111,12 +118,12 @@ function BottomControls({
             <Navigation size={16} stroke={theme.blue10.val} />
           )}
           <Text fontSize={15} fontWeight={700} color="$color">
-            {count}
+            Results: {count}
           </Text>
           <ChevronUp size={16} stroke={theme.color10.val} />
         </XStack>
       </Button>
-    </XStack>
+    </YStack>
   );
 }
 
@@ -138,16 +145,20 @@ export default function App() {
 
   const { location, setSelectedLocation, errorMsg } = useCurrentLocation();
   const [radiusKm, setRadiusKm] = useState<SearchRadiusKm>(DEFAULT_RADIUS_KM);
-  const { places, error: placesError, loading } = useFindDurumPlaces(
-    location,
-    radiusKm,
-  );
+  const {
+    places,
+    error: placesError,
+    loading,
+  } = useFindDurumPlaces(location, radiusKm);
 
   // Results list (bottom sheet) — mirrors the web results panel. Starts
   // collapsed; the web-style results button next to the bottom controls opens
   // it. The sheet covers only the bottom 70% and only while it is open.
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>("nearest");
+  // Guard against MapView onPress firing right after a marker press on Android,
+  // which would immediately clear the selection and hide the Open button.
+  const markerJustPressed = useRef(false);
 
   const sortedPlaces = useMemo<Place[]>(() => {
     if (!places || !location) {
@@ -155,6 +166,11 @@ export default function App() {
     }
     return sortPlaces(places, location, sortMode);
   }, [places, location, sortMode]);
+
+  const focusedPlace = useMemo(
+    () => places?.find((p) => p.place_id === focusedPlaceId) ?? null,
+    [places, focusedPlaceId],
+  );
 
   useEffect(() => {
     if (location && mapRef.current !== null) {
@@ -171,20 +187,28 @@ export default function App() {
   }, [location]);
 
   const onPlacePress = useCallback((place: Place) => {
+    markerJustPressed.current = true;
     setFocusedPlaceId(place.place_id);
+    // Clear the guard after the current event tick so map presses work again.
+    setTimeout(() => {
+      markerJustPressed.current = false;
+    }, 100);
   }, []);
 
   // Sheet row tap: same focus behaviour as a marker tap, then close the sheet
   // and pan the map to the place so its callout is visible.
-  const onSheetPlacePress = useCallback((place: Place) => {
-    onPlacePress(place);
-    setSheetOpen(false);
-    mapRef.current?.animateToRegion({
-      latitude: place.geometry.location.lat,
-      longitude: place.geometry.location.lng,
-      ...DEFAULT_DELTAS,
-    });
-  }, [onPlacePress, mapRef]);
+  const onSheetPlacePress = useCallback(
+    (place: Place) => {
+      onPlacePress(place);
+      setSheetOpen(false);
+      mapRef.current?.animateToRegion({
+        latitude: place.geometry.location.lat,
+        longitude: place.geometry.location.lng,
+        ...DEFAULT_DELTAS,
+      });
+    },
+    [onPlacePress, mapRef],
+  );
 
   const onOpenInMapsPress = useCallback(() => {
     const place = places?.find((place) => place.place_id === focusedPlaceId);
@@ -202,6 +226,9 @@ export default function App() {
   }, [focusedPlaceId, places]);
 
   const onMapPress = useCallback(() => {
+    if (markerJustPressed.current) {
+      return;
+    }
     setFocusedPlaceId(null);
   }, []);
 
@@ -290,9 +317,7 @@ export default function App() {
               max={3}
               step={1}
               value={[radiusKm]}
-              onValueChange={([v]) =>
-                setRadiusKm(v as SearchRadiusKm)
-              }
+              onValueChange={([v]) => setRadiusKm(v as SearchRadiusKm)}
               width={100}
             >
               {/* @tamagui/slider 2.7.7 renders its thumb as an unrounded square
@@ -400,7 +425,7 @@ export default function App() {
             count={sortedPlaces.length}
             loading={loading}
             hasError={placesError !== null}
-            showOpen={focusedPlaceId !== null}
+            showOpen={focusedPlace !== null}
             bottom={Math.max(insets.bottom, 8) + 10}
             onFindClosest={findClosest}
             onFindBest={findBest}
@@ -408,29 +433,34 @@ export default function App() {
             onToggleResults={() => setSheetOpen((open) => !open)}
           />
         )}
-        {sheetOpen && (
-          <ResultsSheet
-            places={sortedPlaces}
-            location={location}
-            focusedPlaceId={focusedPlaceId}
-            loading={loading}
-            hasLocation={location !== null}
-            sortMode={sortMode}
-            onSortModeChange={setSortMode}
-            onPlacePress={onSheetPlacePress}
-            onClose={() => setSheetOpen(false)}
-          />
-        )}
+        {/* Results sheet — always mounted so the Tamagui Sheet can animate the
+            close (including drag-dismiss) instead of being cut off by an
+            immediate unmount; hidden and non-interactive while closed. */}
+        <ResultsSheet
+          places={sortedPlaces}
+          location={location}
+          focusedPlaceId={focusedPlaceId}
+          loading={loading}
+          hasLocation={location !== null}
+          sortMode={sortMode}
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          onSortModeChange={setSortMode}
+          onPlacePress={onSheetPlacePress}
+        />
         {places && !places.length && (
           <YStack
-            style={[styles.message, { bottom: Math.max(insets.bottom, 8) + 14 }]}
+            style={[
+              styles.message,
+              { bottom: Math.max(insets.bottom, 8) + 14 },
+            ]}
             padding={14}
             backgroundColor="$background"
           >
             <H4 alignSelf="center">{NO_DURUMS_MESSAGE}</H4>
           </YStack>
         )}
-    </View>
+      </View>
     </TamaguiProvider>
   );
 }

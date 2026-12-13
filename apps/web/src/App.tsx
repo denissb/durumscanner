@@ -516,7 +516,8 @@ export default function App() {
               bottom={16}
               zIndex={25}
               height={48}
-              paddingHorizontal="$5"
+              minWidth={240}
+              paddingHorizontal="$6"
               borderRadius={24}
               backgroundColor="$background"
               borderWidth={1}
@@ -540,7 +541,7 @@ export default function App() {
                     ? "Searching…"
                     : searchError
                       ? "Couldn't load results"
-                      : `${places!.length} result${places!.length === 1 ? "" : "s"}`}
+                      : `Results: ${places!.length}`}
                 </Text>
                 {sheetOpen ? (
                   <ChevronDown size={20} stroke={theme.color10.val} />
@@ -558,7 +559,7 @@ export default function App() {
               bottom={0}
               left={0}
               right={0}
-              height="70%"
+              height="60%"
               backgroundColor="$background"
               borderTopWidth={1}
               borderTopColor="$borderColor"
